@@ -41,7 +41,7 @@ TECHNICAL SKILLS:
 - Databases & Tools: PostgreSQL, MongoDB, Docker, Git, Redis
 
 PROJECT HIGHLIGHTS:
-- CourseConnect Platform: Architected a full-stack educational web application with React and Node.js serving 1,000+ active sessions with under 150ms API latencies.
+- Skill Nova Platform: Architected a full-stack educational web application with React and Node.js serving 1,000+ active sessions with under 150ms API latencies.
 - E-Commerce Microservices: Engineered distributed shopping cart and checkout services using PostgreSQL and Docker, implementing Redis caching to reduce database read load by 45%.
 - Algorithmic Path Finder: Developed interactive graph visualization tool in React using BFS, DFS, and Dijkstra algorithms.`,
 

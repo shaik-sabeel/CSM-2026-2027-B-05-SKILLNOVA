@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, Sparkles, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
-import axios from 'axios';
+import api from '../services/api';
 
 export default function ResumeAnalyzer() {
   const [resumeText, setResumeText] = useState(`ALEX STUDENT
@@ -13,7 +13,7 @@ SKILLS
 Programming: Python, JavaScript, SQL, React, HTML, CSS, Git.
 
 PROJECTS
-CourseConnect Platform: Built a web application using React and Python for student learning roadmaps.
+Skill Nova Platform: Built a web application using React and Python for student learning roadmaps.
 Data Analysis Tool: Analyzed datasets using Python pandas and numpy.`);
 
   const [targetJd, setTargetJd] = useState(`Target Job Description: Software Engineer
@@ -25,7 +25,7 @@ Required: Python, React, Node.js, Express, SQL, Docker, AWS, System Design, REST
   const handleAnalyze = async () => {
     setLoading(true);
     try {
-      const res = await axios.post('http://127.0.0.1:8000/ai/resume/analyze', {
+      const res = await api.post('/resume/analyze', {
         resume_text: resumeText,
         target_jd: targetJd
       });

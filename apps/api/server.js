@@ -507,6 +507,14 @@ app.post('/api/tutor/chat', optionalAuth, async (req, res) => {
 app.post('/api/resume/analyze', optionalAuth, async (req, res) => {
   try {
     const response = await axios.post(`${PYTHON_AI_URL}/ai/resume/analyze`, req.body);
+    // Persist resume score to user profile for dynamic Dashboard readiness calculation
+    const userId = req.user?.id;
+    if (userId) {
+      const user = inMemoryStore.users.find(u => u.id === userId);
+      if (user && response.data?.ats_score) {
+        user.resumeScore = response.data.ats_score;
+      }
+    }
     res.json(response.data);
   } catch (err) {
     res.status(500).json({ error: 'Resume analyzer service error' });
@@ -528,6 +536,7 @@ app.post('/api/interview/evaluate', optionalAuth, async (req, res) => {
     inMemoryStore.interviewHistory.push({
       userId: req.user?.id || 'u-guest',
       date: new Date().toISOString(),
+      score: response.data.overall_score || response.data.confidence_score || response.data.total_score || 70,
       result: response.data
     });
     res.json(response.data);

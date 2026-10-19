@@ -35,7 +35,7 @@ export default function LandingPage({ onGetStarted, onOpenAuth, user }) {
           </h1>
 
           <p className="text-slate-300 text-base sm:text-lg max-w-3xl mx-auto font-normal leading-relaxed">
-            CourseConnect combines <strong>30-Minute AI Mock Interviews</strong>, <strong>Multi-Resource RAG AI Tutoring</strong>, and a <strong>Japanese Pomodoro Focus Dojo</strong> with <strong>Clinical Mental Health Telemetry</strong> & <strong>Burnout Early-Warning Algorithms</strong>.
+            Skill Nova Student Eco combines <strong>30-Minute AI Mock Interviews</strong>, <strong>Multi-Resource RAG AI Tutoring</strong>, and an <strong>AI Focus Mode with Distraction Guardian</strong> with <strong>Clinical Mental Health Telemetry</strong> & <strong>Burnout Early-Warning Algorithms</strong>.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
@@ -71,7 +71,7 @@ export default function LandingPage({ onGetStarted, onOpenAuth, user }) {
             </div>
             <div className="flex items-center space-x-1.5">
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-              <span>Japanese Pomodoro with Distraction Buzzer</span>
+              <span>Deep Focus Pomodoro with Distraction Buzzer</span>
             </div>
             <div className="flex items-center space-x-1.5">
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -87,7 +87,7 @@ export default function LandingPage({ onGetStarted, onOpenAuth, user }) {
           <span className="text-xs font-bold text-sky-400 uppercase tracking-widest">Complete Student Ecosystem</span>
           <h2 className="text-3xl font-extrabold text-white">Engineered For Top Campus Placements & Wellness</h2>
           <p className="text-sm text-slate-400 max-w-2xl mx-auto">
-            Traditional learning apps cause severe cramming burnout. CourseConnect balances your technical upskilling with mental health telemetry.
+            Traditional learning apps cause severe cramming burnout. Skill Nova Student Eco balances your technical upskilling with mental health telemetry.
           </p>
         </div>
 
@@ -133,22 +133,22 @@ export default function LandingPage({ onGetStarted, onOpenAuth, user }) {
             </button>
           </div>
 
-          {/* Pillar 3: Japanese Pomodoro Focus Dojo */}
+          {/* Pillar 3: AI Focus Mode & Anti-Distraction Guardian */}
           <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6 space-y-4 hover:border-amber-500/50 transition shadow-lg flex flex-col justify-between">
             <div className="space-y-3">
               <div className="h-12 w-12 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
                 <Flame className="h-6 w-6" />
               </div>
-              <h3 className="text-lg font-bold text-white">Japanese Pomodoro Focus Dojo</h3>
+              <h3 className="text-lg font-bold text-white">AI Focus Mode & Anti-Distraction Guardian</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                25-minute Kaizen deep study cycles in full-screen mode. AI monitors head posture and ambient voice; if you turn away or talk, a loud buzzer alarm sounds immediately.
+                25-minute deep study cycles in full-screen mode. AI monitors head posture and ambient voice; if you turn away or talk, a loud buzzer alarm sounds immediately.
               </p>
             </div>
             <button
               onClick={handlePrimaryCTA}
               className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center space-x-1 pt-2"
             >
-              <span>{user ? 'Enter Focus Dojo' : 'Register to Access'}</span>
+              <span>{user ? 'Enter Focus Mode' : 'Register to Access'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

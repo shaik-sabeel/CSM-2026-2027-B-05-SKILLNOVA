@@ -26,7 +26,7 @@ function FormattedMessage({ text }) {
           const raw = part.slice(3, -3).trim();
           const lines = raw.split('\n');
           const firstLine = lines[0].trim().toLowerCase();
-          const knownLangs = ['javascript', 'python', 'sql', 'json', 'html', 'bash', 'ts', 'js', 'py'];
+          const knownLangs = ['javascript', 'python', 'sql', 'json', 'html', 'bash', 'ts', 'js', 'py', 'text', 'dockerfile', 'sh'];
           const isLang = knownLangs.includes(firstLine);
           const lang = isLang ? firstLine : 'code';
           const code = isLang ? lines.slice(1).join('\n') : raw;
@@ -111,7 +111,7 @@ export default function AITutor({ user }) {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: '### 🚀 Welcome to your Production RAG-Grounded AI Tutor\n\nI am connected to CourseConnect\'s multi-domain knowledge corpus spanning Frontend, Backend, Algorithms, Databases, System Design, AI/ML, and DevOps.\n\nAsk me any concept, architectural dilemma, or viva question. I will vectorize your query, retrieve verified technical chunks, and synthesize grounded responses with executable code and authoritative citations!',
+      text: '### 🚀 Welcome to your Skill Nova RAG-Grounded AI Tutor\n\nI am connected to Skill Nova Student Eco\'s multi-domain knowledge corpus spanning Algorithms, Recursion, Object-Oriented Programming, Databases, Python, React, System Design, Operating Systems, Machine Learning, and DevOps.\n\nAsk me any technical question, viva dilemma, or coding problem. I will vectorize your query, retrieve verified technical chunks, and synthesize grounded responses with production code, time/space complexity breakdowns, and authoritative citations!',
       citations: [
         { 
           source: 'MIT OpenCourseWare & Meta AI Research', 
@@ -128,11 +128,12 @@ export default function AITutor({ user }) {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const samplePrompts = [
-    "How do React hooks and useState work?",
-    "Explain Binary Search algorithm and Big-O complexity",
-    "Explain SQL INNER JOIN vs LEFT JOIN with practical queries",
+    "Explain recursion in python with call stack and base case",
+    "Explain OOP Pillars: Encapsulation, Polymorphism & Abstraction",
+    "How do React hooks and Fiber Reconciliation work?",
+    "Explain Binary Search and QuickSort with Big-O complexities",
+    "Explain SQL INNER JOIN vs LEFT JOIN and B-Tree indexes",
     "How does RAG architecture eliminate LLM hallucinations?",
-    "Explain Node.js event loop and asynchronous I/O",
     "What is the CAP Theorem and how does Redis caching scale systems?",
     "Explain Docker containerization vs Virtual Machines"
   ];
@@ -221,7 +222,7 @@ export default function AITutor({ user }) {
           </div>
           <div>
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-              <span>Production RAG AI Tutor Engine</span>
+              <span>Skill Nova RAG AI Tutor</span>
               <span className="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold">
                 TF-IDF + Cosine Retrieval
               </span>

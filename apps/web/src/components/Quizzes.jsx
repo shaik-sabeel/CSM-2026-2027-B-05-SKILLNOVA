@@ -55,7 +55,7 @@ export default function Quizzes() {
           <h2 className="text-xl font-bold text-white">Dynamic AI Quiz Generator</h2>
         </div>
         <p className="text-xs text-slate-300">
-          Select or type any topic. CourseConnect dynamically generates questions, evaluates answers, and updates topic mastery scores.
+          Select or type any topic. Skill Nova Student Eco dynamically generates questions, evaluates answers, and updates topic mastery scores.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">

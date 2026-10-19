@@ -494,7 +494,7 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `CourseConnect_Personalized_Wellness_Plan_${assessResult.band}_Band.txt`;
+    link.download = `Skill_Nova_Student_Eco_Personalized_Wellness_Plan_${assessResult.band}_Band.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

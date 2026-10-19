@@ -67,7 +67,7 @@ export default function MindfulGamificationCard({ gamificationData, wbiBand = 'G
       <p className="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-700/60 leading-relaxed">
         {restDayActive 
           ? "Rest-Day Credit Active! Taking rest today preserves your streak without guilt or study anxiety."
-          : "Unlike standard platforms that punish missed days, CourseConnect rewards taking rest when stress rises."}
+          : "Unlike standard platforms that punish missed days, Skill Nova Student Eco rewards taking rest when stress rises."}
       </p>
 
       {!restDayActive ? (

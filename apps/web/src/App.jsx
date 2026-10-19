@@ -88,7 +88,7 @@ export default function App() {
       case 'roadmap': return 'Skill Roadmap Generator';
       case 'tutor': return 'Production RAG AI Tutor';
       case 'interview': return '30-Minute AI Mock Interview';
-      case 'focus': return 'Japanese Pomodoro Focus Dojo';
+      case 'focus': return 'AI Deep Focus Mode (Pomodoro + Distraction Guardian)';
       case 'resume': return 'AI Resume & ATS Analyzer';
       case 'quizzes': return 'Adaptive Technical Quizzes';
       case 'wellbeing': return 'Mental Wellbeing Sanctuary';
@@ -108,55 +108,65 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Landing Page is public */}
-        {activeTab === 'landing' && (
-          <LandingPage 
-            onGetStarted={() => setActiveTab('dashboard')} 
-            onOpenAuth={handleOpenAuth}
-            user={user}
-          />
-        )}
+      {/* Main Content Area offset by Left Sidebar on md+ screens */}
+      <div className="flex-1 flex flex-col min-w-0 md:pl-64 lg:pl-72 transition-all">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Landing Page is public */}
+          {activeTab === 'landing' && (
+            <LandingPage 
+              onGetStarted={() => setActiveTab('dashboard')} 
+              onOpenAuth={handleOpenAuth}
+              user={user}
+            />
+          )}
 
-        {/* Auth Gate: If unauthenticated guest tries to access any feature */}
-        {!user && activeTab !== 'landing' && (
-          <AuthGate 
-            onOpenAuth={handleOpenAuth} 
-            featureName={getFeatureLabel(activeTab)} 
-          />
-        )}
+          {/* Auth Gate: If unauthenticated guest tries to access any feature */}
+          {!user && activeTab !== 'landing' && (
+            <AuthGate 
+              onOpenAuth={handleOpenAuth} 
+              featureName={getFeatureLabel(activeTab)} 
+            />
+          )}
 
-        {/* Authenticated Platform Features */}
-        {user && (
-          <>
-            {activeTab === 'dashboard' && (
-              <Dashboard 
-                setActiveTab={setActiveTab} 
-                wbiBand={wbiBand} 
-                wbiScore={wbiScore} 
-                user={user}
-                onOpenAuth={handleOpenAuth}
-              />
-            )}
-            {activeTab === 'roadmap' && <RoadmapView wbiBand={wbiBand} user={user} />}
-            {activeTab === 'tutor' && <AITutor user={user} />}
-            {activeTab === 'interview' && <MockInterview user={user} />}
-            {activeTab === 'focus' && <FocusModeDojo user={user} />}
-            {activeTab === 'resume' && <ResumeAnalyzer user={user} />}
-            {activeTab === 'quizzes' && <Quizzes user={user} />}
-            {activeTab === 'wellbeing' && (
-              <WellbeingHub 
-                wbiBand={wbiBand} 
-                setWbiBand={setWbiBand} 
-                wbiScore={wbiScore} 
-                setWbiScore={setWbiScore} 
-                user={user}
-              />
-            )}
-            {activeTab === 'counsellor' && <CounsellorDashboard user={user} />}
-          </>
-        )}
-      </main>
+          {/* Authenticated Platform Features */}
+          {user && (
+            <>
+              {activeTab === 'dashboard' && (
+                <Dashboard 
+                  setActiveTab={setActiveTab} 
+                  wbiBand={wbiBand} 
+                  wbiScore={wbiScore} 
+                  user={user}
+                  onOpenAuth={handleOpenAuth}
+                />
+              )}
+              {activeTab === 'roadmap' && <RoadmapView wbiBand={wbiBand} user={user} />}
+              {activeTab === 'tutor' && <AITutor user={user} />}
+              {activeTab === 'interview' && <MockInterview user={user} />}
+              {activeTab === 'focus' && <FocusModeDojo user={user} />}
+              {activeTab === 'resume' && <ResumeAnalyzer user={user} />}
+              {activeTab === 'quizzes' && <Quizzes user={user} />}
+              {activeTab === 'wellbeing' && (
+                <WellbeingHub 
+                  wbiBand={wbiBand} 
+                  setWbiBand={setWbiBand} 
+                  wbiScore={wbiScore} 
+                  setWbiScore={setWbiScore} 
+                  user={user}
+                />
+              )}
+              {activeTab === 'counsellor' && <CounsellorDashboard user={user} />}
+            </>
+          )}
+        </main>
+
+        <footer className="bg-slate-950/90 border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>Skill Nova Student Eco - Unified Career Readiness & Clinical Wellbeing</span>
+            <span className="text-slate-400 font-medium">Built with React, FastAPI, Machine Learning & Node.js</span>
+          </div>
+        </footer>
+      </div>
 
       <AuthModal 
         isOpen={isAuthOpen} 
@@ -164,13 +174,6 @@ export default function App() {
         onAuthSuccess={handleAuthSuccess}
         initialMode={authMode}
       />
-
-      <footer className="bg-slate-950 border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>CourseConnect AI Platform - Unified Student Ecosystem (EdTech + HealthTech)</span>
-          <span className="text-slate-400 font-medium">Built with React, FastAPI, Hugging Face, Scikit-Learn & Node.js</span>
-        </div>
-      </footer>
     </div>
   );
 }

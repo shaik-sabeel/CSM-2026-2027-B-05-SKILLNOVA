@@ -137,7 +137,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
           </div>
 
           <p className="text-slate-300 text-sm leading-relaxed">
-            Your career readiness pipeline is dynamically active for <strong className="text-sky-300">{user?.targetRole || 'Software Engineer'}</strong>. CourseConnect balances your technical upskilling with real-time mental health tracking so you land placements without burnout.
+            Your career readiness pipeline is dynamically active for <strong className="text-sky-300">{user?.targetRole || 'Software Engineer'}</strong>. Skill Nova Student Eco balances your technical upskilling with real-time mental health tracking so you land placements without burnout.
           </p>
 
           {!user && (
@@ -420,10 +420,10 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
               <Flame className="h-5 w-5" />
             </div>
             <h4 className="text-sm font-bold text-white group-hover:text-amber-400 transition">
-              Focus Dojo (Kaizen)
+              Focus Mode & Guardian
             </h4>
             <p className="text-xs text-slate-400">
-              Japanese Pomodoro with AI head-turn tracking & distraction buzzer alarm.
+              Smart Pomodoro with AI head-turn tracking & distraction buzzer alarm.
             </p>
           </div>
 
