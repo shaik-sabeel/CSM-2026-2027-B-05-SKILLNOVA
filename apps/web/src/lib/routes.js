@@ -12,7 +12,17 @@ export const TAB_PATHS = {
   quizzes: '/quizzes',
   wellbeing: '/wellbeing',
   counsellor: '/counsellor',
+  settings: '/settings',
+  // Public pages reached from emails
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
+  verifyEmail: '/verify-email',
 };
+
+/** Pages anyone can open without logging in. */
+export const PUBLIC_TABS = ['landing', 'forgotPassword', 'resetPassword', 'verifyEmail'];
+/** Pages both roles may open. */
+export const SHARED_TABS = ['settings'];
 
 /** '/roadmaps/abc' -> 'roadmap'; unknown -> null */
 export function tabForPath(pathname) {
@@ -32,6 +42,10 @@ export const PAGE_TITLES = {
   quizzes: 'Quizzes',
   wellbeing: 'Mental Wellbeing',
   counsellor: 'Counsellor View',
+  settings: 'Settings & Privacy',
+  forgotPassword: 'Forgot password',
+  resetPassword: 'Reset password',
+  verifyEmail: 'Confirm email',
 };
 
 /** Where each role lands after logging in. */

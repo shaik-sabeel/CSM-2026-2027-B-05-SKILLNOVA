@@ -15,9 +15,11 @@ import CounsellorDashboard from './components/CounsellorDashboard';
 import AuthModal from './components/AuthModal';
 import AuthGate from './components/AuthGate';
 import NotFound from './components/NotFound';
-import { Spinner, Toaster } from './components/ui/Status';
-import api, { TOKEN_KEY } from './services/api';
-import { PAGE_TITLES, TAB_PATHS, homeFor, tabForPath } from './lib/routes';
+import Settings from './components/account/Settings';
+import { ForgotPassword, ResetPassword, VerifyEmail } from './components/account/AccountPages';
+import { Spinner, Toaster, notify } from './components/ui/Status';
+import api from './services/api';
+import { PAGE_TITLES, PUBLIC_TABS, SHARED_TABS, TAB_PATHS, homeFor, tabForPath } from './lib/routes';
 import { keys, latestWellbeing, useCheckins } from './lib/queries';
 
 const FEATURE_LABELS = {
@@ -30,6 +32,7 @@ const FEATURE_LABELS = {
   quizzes: 'Adaptive Technical Quizzes',
   wellbeing: 'Mental Wellbeing Sanctuary',
   counsellor: 'Counsellor View',
+  settings: 'Settings & Privacy',
 };
 
 export default function App() {
@@ -38,7 +41,8 @@ export default function App() {
   const queryClient = useQueryClient();
 
   const [user, setUser] = useState(null);
-  const [authChecked, setAuthChecked] = useState(!localStorage.getItem(TOKEN_KEY));
+  // The login cookie is httpOnly, so we ask the API who is logged in.
+  const [authChecked, setAuthChecked] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   // Set right after a new check-in so the band updates before the check-ins reload.
@@ -54,21 +58,20 @@ export default function App() {
   const setActiveTab = useCallback((tab) => navigate(TAB_PATHS[tab] || '/'), [navigate]);
 
   const clearSession = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem('courseconnect_user');
+    // Journal drafts are kept in this browser; remove them so the next person on a shared computer cannot read them.
+    try { localStorage.removeItem('courseconnect_journal_entries'); } catch { /* storage blocked */ }
     setUser(null);
     setWbOverride({});
     queryClient.clear(); // never show one person's cached data to the next
   }, [queryClient]);
 
-  // Who is logged in? (token from a previous visit)
+  // Who is logged in? (the cookie from a previous visit)
+  const refreshUser = useCallback(() => api.get('/auth/session', { silent: true })
+    .then((res) => setUser(res.data.user))
+    .catch(() => setUser(null)), []);
   useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
-    api.get('/auth/me', { silent: true })
-      .then((res) => setUser(res.data))
-      .catch(() => clearSession())
-      .finally(() => setAuthChecked(true));
-  }, [clearSession]);
+    refreshUser().finally(() => setAuthChecked(true));
+  }, [refreshUser]);
 
   // Session ended on the server (expired token, deleted account).
   useEffect(() => {
@@ -97,14 +100,23 @@ export default function App() {
     setAuthChecked(true);
     // Stay on the page they were trying to open, else go to their home page.
     const wanted = tabForPath(location.pathname);
-    const allowed = wanted && wanted !== 'landing' && (userData.role === 'counsellor') === (wanted === 'counsellor');
+    const allowed = wanted && !PUBLIC_TABS.includes(wanted)
+      && (SHARED_TABS.includes(wanted) || (userData.role === 'counsellor') === (wanted === 'counsellor'));
     navigate(allowed ? location.pathname : homeFor(userData));
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await api.post('/auth/logout', {}, { silent: true }); } catch { /* still log out here */ }
     clearSession();
     navigate('/');
   };
+
+  /** After "log out everywhere" or deleting the account (the server already ended the session). */
+  const handleLoggedOut = useCallback((message) => {
+    clearSession();
+    navigate('/');
+    if (message) notify(message);
+  }, [clearSession, navigate]);
 
   // WellbeingHub reports a new result right away; then reload the saved data.
   const setWbiBand = useCallback((band) => {
@@ -118,6 +130,7 @@ export default function App() {
   const guard = useMemo(() => (tab, element) => {
     if (!authChecked) return <Spinner label="Checking your session…" />;
     if (!user) return <AuthGate onOpenAuth={handleOpenAuth} featureName={FEATURE_LABELS[tab]} />;
+    if (SHARED_TABS.includes(tab)) return element;
     if (tab === 'counsellor' && user.role !== 'counsellor') return <Navigate to={TAB_PATHS.dashboard} replace />;
     if (tab !== 'counsellor' && user.role === 'counsellor') return <Navigate to={TAB_PATHS.counsellor} replace />;
     return element;
@@ -137,6 +150,12 @@ export default function App() {
       {/* Main content, offset by the left sidebar on md+ screens */}
       <div className="flex-1 flex flex-col min-w-0 md:pl-64 lg:pl-72 transition-all">
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {user && !user.emailVerified && activeTab !== 'settings' && activeTab !== 'verifyEmail' && (
+            <div role="status" className="mb-4 bg-sky-500/10 border border-sky-500/30 rounded-xl px-4 py-2.5 text-xs text-sky-100 flex flex-wrap items-center justify-between gap-2">
+              <span>Please confirm your email ({user.email}) using the link we sent you.</span>
+              <button onClick={() => navigate(TAB_PATHS.settings)} className="font-semibold text-sky-300 hover:text-sky-200">Resend link</button>
+            </div>
+          )}
           <Routes>
             <Route
               path="/"
@@ -159,6 +178,13 @@ export default function App() {
               ))}
             />
             <Route path={TAB_PATHS.counsellor} element={guard('counsellor', <CounsellorDashboard user={user} />)} />
+            <Route
+              path={TAB_PATHS.settings}
+              element={guard('settings', <Settings user={user} onUserChange={setUser} onLoggedOut={handleLoggedOut} />)}
+            />
+            <Route path={TAB_PATHS.forgotPassword} element={<ForgotPassword onLogin={() => { navigate('/'); handleOpenAuth('login'); }} />} />
+            <Route path={TAB_PATHS.resetPassword} element={<ResetPassword onLogin={() => { clearSession(); navigate('/'); handleOpenAuth('login'); }} />} />
+            <Route path={TAB_PATHS.verifyEmail} element={<VerifyEmail onDone={refreshUser} />} />
             <Route path="*" element={<NotFound onHome={() => navigate(user ? homeFor(user) : '/')} />} />
           </Routes>
         </main>
@@ -175,6 +201,7 @@ export default function App() {
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
         onAuthSuccess={handleAuthSuccess}
+        onForgotPassword={() => { setIsAuthOpen(false); navigate(TAB_PATHS.forgotPassword); }}
         initialMode={authMode}
       />
       <Toaster />

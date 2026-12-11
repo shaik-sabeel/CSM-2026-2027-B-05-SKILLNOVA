@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   BookOpen, Brain, FileText, Video, Award, HeartPulse, 
   Users, Sparkles, LogIn, LogOut, Home, Flame, Lock, UserPlus,
-  Menu, X, ShieldCheck, ChevronRight
+  Menu, X, ShieldCheck, ChevronRight, Settings
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -26,9 +26,11 @@ export default function Navbar({
     { id: 'resume', label: 'Resume Analyzer', icon: FileText },
     { id: 'quizzes', label: 'Adaptive Quizzes', icon: Award },
     { id: 'wellbeing', label: 'Mental Sanctuary', icon: HeartPulse, badge: 'Wellness' },
+    { id: 'settings', label: 'Settings & Privacy', icon: Settings },
   ];
   const counsellorNavItems = [
     { id: 'counsellor', label: 'Counsellor View', icon: Users, badge: 'Counsellor' },
+    { id: 'settings', label: 'Settings & Privacy', icon: Settings },
   ];
   const authenticatedNavItems = isCounsellor ? counsellorNavItems : studentNavItems;
 

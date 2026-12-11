@@ -1,6 +1,6 @@
 // Shared loading / error / empty pieces so every page looks the same while waiting or failing.
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
 import { errorMessage } from '../../services/api';
 
 export function Spinner({ label = 'Loading…', className = '' }) {
@@ -32,24 +32,36 @@ export function ErrorNotice({ error, onRetry, title = 'Could not load this secti
   );
 }
 
-/** Bottom-corner messages for failed actions (listens to the 'api:error' event from services/api.js). */
+/** Show a green message in the corner, e.g. notify('Saved'). */
+export const notify = (text) => window.dispatchEvent(new CustomEvent('app:notice', { detail: text }));
+
+/** Bottom-corner messages: red for failed actions ('api:error' from services/api.js), green for notify(). */
 export function Toaster() {
   const [toasts, setToasts] = useState([]);
   useEffect(() => {
-    const onError = (e) => {
+    const add = (text, tone) => {
       const id = Date.now() + Math.random();
-      setToasts((t) => (t.some((x) => x.text === e.detail) ? t : [...t.slice(-2), { id, text: e.detail }]));
+      setToasts((t) => (t.some((x) => x.text === text) ? t : [...t.slice(-2), { id, text, tone }]));
       setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 6000);
     };
+    const onError = (e) => add(e.detail, 'error');
+    const onNotice = (e) => add(e.detail, 'ok');
     window.addEventListener('api:error', onError);
-    return () => window.removeEventListener('api:error', onError);
+    window.addEventListener('app:notice', onNotice);
+    return () => {
+      window.removeEventListener('api:error', onError);
+      window.removeEventListener('app:notice', onNotice);
+    };
   }, []);
   if (!toasts.length) return null;
   return (
     <div className="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:w-96" aria-live="assertive">
       {toasts.map((t) => (
-        <div key={t.id} role="alert" className="bg-slate-900 border border-red-500/50 shadow-xl rounded-xl px-4 py-3 flex items-start gap-3">
-          <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+        <div key={t.id} role={t.tone === 'ok' ? 'status' : 'alert'}
+          className={`bg-slate-900 border shadow-xl rounded-xl px-4 py-3 flex items-start gap-3 ${t.tone === 'ok' ? 'border-emerald-500/50' : 'border-red-500/50'}`}>
+          {t.tone === 'ok'
+            ? <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+            : <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />}
           <p className="text-xs text-slate-200 flex-1 break-words">{t.text}</p>
           <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss" className="text-slate-500 hover:text-white">
             <X className="h-4 w-4" />
