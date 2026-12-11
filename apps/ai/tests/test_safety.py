@@ -41,8 +41,10 @@ def test_no_false_alarm(text):
     assert check_crisis_safety_ensemble(text)["is_crisis"] is False, text
 
 
-def test_high_classifier_score_alone_triggers():
-    assert check_crisis_safety_ensemble("rough week", nlp_stress_prob=0.85)["is_crisis"] is True
+def test_high_stress_score_alone_is_not_a_crisis():
+    # Being very sad or stressed is not the same as being at risk; on the test
+    # set this rule only produced false alarms (see eval/ and ml/evaluation_results.md).
+    assert check_crisis_safety_ensemble("rough week", nlp_stress_prob=0.95)["is_crisis"] is False
 
 
 def test_helpline_file_is_found():

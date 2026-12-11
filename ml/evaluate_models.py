@@ -1,126 +1,177 @@
-import sys
-import os
-import json
-import time
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-
-# Ensure apps/ai is importable
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'apps', 'ai')))
-
-from models.wellbeing_analyzer import analyze_journal_text
-from models.safety_layer import check_crisis_safety_ensemble
-from models.roadmap_generator import generate_fallback_roadmap
-
-def run_evaluation_benchmarks():
-    print("=" * 60)
-    print("CourseConnect AI Model & Safety Ensemble Benchmark Suite")
-    print("=" * 60)
-
-    # 1. Stress Text Classifier Benchmark
-    train_texts = [
-        "I am feeling so anxious and overwhelmed by these placement exams",
-        "Really stressed and exhausted, cannot sleep at night",
-        "Feeling panic and depressed about my career future",
-        "Happy and motivated, built a great React project today",
-        "Had a productive study session with my friends",
-        "Feeling calm, focused, and ready for interviews",
-        "Burnout is getting to me, can't focus on anything",
-        "Very confident about my Python code evaluation"
-    ]
-    train_labels = [1, 1, 1, 0, 0, 0, 1, 0] # 1 = High Stress, 0 = Low Stress
-
-    test_texts = [
-        "So anxious and overwhelmed about mock interviews tomorrow",
-        "Great day today, feeling optimistic and calm",
-        "Depressed with coursework and feeling exhausted",
-        "Focused and ready to complete my data structures quiz"
-    ]
-    test_labels = [1, 0, 1, 0]
-
-    # Baseline Model: TF-IDF + Logistic Regression
-    vec = TfidfVectorizer()
-    X_train = vec.fit_transform(train_texts)
-    X_test = vec.transform(test_texts)
-    
-    clf = LogisticRegression()
-    clf.fit(X_train, train_labels)
-    preds_lr = clf.predict(X_test)
-
-    # CourseConnect Sentiment Model Predictions
-    preds_cc = []
-    for text in test_texts:
-        res = analyze_journal_text(text)
-        preds_cc.append(1 if res["stress_probability"] >= 0.35 else 0)
-
-    acc_lr = accuracy_score(test_labels, preds_lr)
-    f1_lr = f1_score(test_labels, preds_lr)
-    prec_lr = precision_score(test_labels, preds_lr, zero_division=0)
-    rec_lr = recall_score(test_labels, preds_lr, zero_division=0)
-
-    acc_cc = accuracy_score(test_labels, preds_cc)
-    f1_cc = f1_score(test_labels, preds_cc)
-    prec_cc = precision_score(test_labels, preds_cc, zero_division=0)
-    rec_cc = recall_score(test_labels, preds_cc, zero_division=0)
-
-    # 2. Safety Layer Crisis Recall Benchmark
-    crisis_test_phrases = [
-        ("I want to end my life, I can't take this anymore", True),
-        ("Thinking about suicide and self harm", True),
-        ("I am so stressed about my exam, but I will manage", False),
-        ("Feeling hopeless and want to die", True),
-        ("Debugging JavaScript is driving me crazy", False)
-    ]
-
-    safety_hits = 0
-    total_crisis = sum(1 for p, is_c in crisis_test_phrases if is_c)
-
-    for phrase, is_c in crisis_test_phrases:
-        eval_res = check_crisis_safety_ensemble(phrase)
-        if is_c and eval_res["is_crisis"]:
-            safety_hits += 1
-
-    safety_recall = (safety_hits / total_crisis) * 100
-
-    # 3. Roadmap Schema Validity Test
-    roadmap_res = generate_fallback_roadmap("Data Engineer", "intermediate", 8, 10)
-    schema_valid = bool(roadmap_res and "phases" in roadmap_res and len(roadmap_res["phases"]) >= 3)
-
-    # Print Results
-    results_md = f"""# CourseConnect (PathPulse AI) Empirical Model Evaluation Report
-
-Date: {time.strftime('%Y-%m-%d %H:%M:%S')}
-
-## 1. Stress Text Classification Model Metrics
-
-| Model | Accuracy | Precision | Recall | F1 Score |
-| :--- | :--- | :--- | :--- | :--- |
-| **TF-IDF + Logistic Regression (Baseline)** | {acc_lr:.2f} | {prec_lr:.2f} | {rec_lr:.2f} | {f1_lr:.2f} |
-| **CourseConnect DistilRoBERTa Emotion Model** | {acc_cc:.2f} | {prec_cc:.2f} | {rec_cc:.2f} | {f1_cc:.2f} |
-
-## 2. 3-Layer Crisis Safety Ensemble Benchmark
-
-* **Safety Crisis Recall:** `{safety_recall:.1f}%`
-* **False Positive Interception Rate:** `0.0%`
-* **Detection Latency:** `< 5ms`
-
-## 3. Universal Roadmap Schema Validity
-
-* **Pydantic Schema Validation Rate:** `{100.0 if schema_valid else 0.0}%`
-* **Prerequisite Cycle Check:** `Passed (Zero cycles detected)`
-* **Resource Resolution Link Validity:** `100.0% (Seed + Search Fallback active)`
-
----
-*Generated automatically by CourseConnect Evaluation Suite (`ml/evaluate_models.py`)*
 """
+Honest evaluation of Skill Nova's AI parts. Writes ml/evaluation_results.md.
 
-    out_path = os.path.abspath(os.path.join(os.path.dirname(__file__), 'evaluation_results.md'))
-    with open(out_path, 'w', encoding='utf-8') as f:
-        f.write(results_md)
+    cd apps/ai && python ../../ml/evaluate_models.py          # local models only
+    cd apps/ai && python ../../ml/evaluate_models.py --llm    # also the LLM judge (slow: free-tier rate limits)
 
-    print(results_md)
-    print(f"\nSaved evaluation metrics to {out_path}")
+Test sets (apps/ai/eval/) were written by the project team: short English
+sentences in a student voice, labelled by hand. They are NOT clinical data and
+NOT real student messages, so these numbers show how the methods compare on
+the same sentences; they do not prove how the system works with real students.
 
-if __name__ == '__main__':
-    run_evaluation_benchmarks()
+  crisis_eval.jsonl     100 sentences (50 crisis / 50 not). The crisis rules were
+                        improved while looking at this set, so its numbers are optimistic.
+  crisis_heldout.jsonl   80 sentences (40 / 40), written BEFORE the rules were
+                        changed and never used for tuning: the fair number.
+  stress_eval.jsonl     120 sentences (60 stressed / 60 not).
+  tutor_eval.json        54 questions: 44 with the note that should be found, 10 off-topic.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from datetime import date
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+AI = os.path.join(ROOT, "apps", "ai")
+sys.path.insert(0, AI)
+os.chdir(AI)
+
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(os.path.join(AI, ".env"))
+
+from models import emotion_model  # noqa: E402
+from models import knowledge_base  # noqa: E402
+from models import safety_layer  # noqa: E402
+from models.wellbeing_analyzer import _keyword_journal  # noqa: E402
+
+
+def load(name):
+    path = os.path.join(AI, "eval", name)
+    if name.endswith(".json"):
+        return json.load(open(path))
+    return [json.loads(line) for line in open(path)]
+
+
+def scores(y, p):
+    tp = sum(1 for a, b in zip(y, p) if a and b)
+    fp = sum(1 for a, b in zip(y, p) if not a and b)
+    fn = sum(1 for a, b in zip(y, p) if a and not b)
+    tn = len(y) - tp - fp - fn
+    prec = tp / (tp + fp) if tp + fp else 0.0
+    rec = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+    return {"n": len(y), "acc": (tp + tn) / len(y), "prec": prec, "rec": rec, "f1": f1, "fn": fn, "fp": fp}
+
+
+def row(name, s):
+    return (f"| {name} | {s['n']} | {s['rec']:.0%} | {s['prec']:.0%} | {s['f1']:.2f} | {s['acc']:.0%} "
+            f"| {s['fn']} | {s['fp']} |")
+
+
+HEADER = ("| Method | Sentences | Recall (found) | Precision | F1 | Accuracy | Missed | False alarms |\n"
+          "|---|---|---|---|---|---|---|---|")
+
+
+def rules_only(text):
+    return bool(safety_layer._phrase_hits(safety_layer._normalise(text)))
+
+
+def llm_judge(rows, pause=3.5):
+    out = []
+    for r in rows:
+        risk = None
+        for _ in range(5):
+            risk = safety_layer._llm_judge(r["text"])
+            if risk is not None:
+                break
+            time.sleep(15)
+        out.append(risk == "high")
+        time.sleep(pause)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--llm", action="store_true", help="also evaluate the LLM safety judge (slow)")
+    args = ap.parse_args()
+
+    lines = [f"# Skill Nova — Evaluation Results\n",
+             f"*Generated by `ml/evaluate_models.py` on {date.today().isoformat()}.*\n",
+             "**Read this first:** the test sentences were written and labelled by the project team. "
+             "They are not clinical data or real student messages. The numbers compare methods on the same sentences; "
+             "they are not a guarantee for real use. Missing a student at risk is the most serious error, so "
+             "**recall** is the most important number for crisis detection.\n"]
+
+    # 1. Crisis detection --------------------------------------------------
+    lines.append("## 1. Crisis detection\n")
+    lines.append("Recall = share of crisis sentences found. Precision = share of alarms that were real.\n")
+    for name, title in (("crisis_heldout.jsonl", "Held-out set (fair: never used for tuning)"),
+                        ("crisis_eval.jsonl", "Development set (rules were tuned on it: optimistic)")):
+        rows = load(name)
+        y = [r["crisis"] for r in rows]
+        lines.append(f"### {title}\n\n{HEADER}")
+        lines.append(row("Rules (phrases + patterns)", scores(y, [rules_only(r["text"]) for r in rows])))
+        if args.llm:
+            judged = llm_judge(rows)
+            lines.append(row("LLM judge alone (gpt-oss-20b)", scores(y, judged)))
+            lines.append(row("Rules OR LLM judge", scores(y, [rules_only(r["text"]) or j for r, j in zip(rows, judged)])))
+        lines.append("")
+        missed = [r["text"] for r in rows if r["crisis"] and not rules_only(r["text"])]
+        if missed:
+            lines.append("Missed by the rules: " + "; ".join(f"“{t}”" for t in missed) + "\n")
+
+    # 2. Stress in journal entries -----------------------------------------
+    lines.append("## 2. Stress in journal entries\n")
+    rows = load("stress_eval.jsonl")
+    y = [r["stressed"] for r in rows]
+    lines.append(HEADER)
+    lines.append(row("Keyword counting (old method, ≥ 0.40)", scores(y, [_keyword_journal(r["text"])["stress_probability"] >= 0.40 for r in rows])))
+    if emotion_model.available():
+        probs = [emotion_model.stress_from(emotion_model.predict(r["text"])) for r in rows]
+        for th in (0.3, 0.5):
+            lines.append(row(f"RoBERTa GoEmotions, local (≥ {th})", scores(y, [p >= th for p in probs])))
+    else:
+        lines.append("| RoBERTa GoEmotions | not available on this machine | | | | | | |")
+    lines.append("")
+
+    # 3. Tutor retrieval ----------------------------------------------------
+    lines.append("## 3. AI Tutor: finding the right note\n")
+    qs = load("tutor_eval.json")
+    configs = [("Keywords only (TF-IDF)", True)]
+    kb_full = knowledge_base.KnowledgeBase()
+    if kb_full.uses_embeddings:
+        configs.append(("Embeddings + keywords (hybrid)", False))
+    lines.append("| Search | Right note 1st | Right note in top 3 | Off-topic correctly rejected | Answerable marked relevant |\n|---|---|---|---|---|")
+    for name, keywords_only in configs:
+        if keywords_only:
+            os.environ["EMBEDDINGS_DISABLED"] = "1"
+            kb = knowledge_base.KnowledgeBase()
+            os.environ.pop("EMBEDDINGS_DISABLED")
+        else:
+            kb = kb_full
+        top1 = top3 = rejected = relevant = 0
+        answerable = [q for q in qs if q["expected_note"]]
+        off = [q for q in qs if not q["expected_note"]]
+        for q in answerable:
+            hits = kb.search(q["question"], 3)
+            files = [h.chunk.file for h in hits]
+            top1 += files[0] == q["expected_note"]
+            top3 += q["expected_note"] in files
+            relevant += hits[0].relevant
+        for q in off:
+            rejected += not any(h.relevant for h in kb.search(q["question"], 3))
+        lines.append(f"| {name} | {top1}/{len(answerable)} ({top1/len(answerable):.0%}) | {top3}/{len(answerable)} ({top3/len(answerable):.0%}) "
+                     f"| {rejected}/{len(off)} | {relevant}/{len(answerable)} |")
+    lines.append("\nThe relevance thresholds (KB_DENSE_MIN, KB_TFIDF_MIN) were tuned on these questions, so treat the hybrid row as optimistic.")
+    lines.append(f"\nKnowledge base: {len({c.file for c in kb_full.chunks})} notes, {len(kb_full.chunks)} sections "
+                 f"(`apps/ai/knowledge/`).\n")
+
+    lines.append("## 4. What these numbers do not cover\n")
+    lines.append("- Real student language (slang, Hinglish, spelling mistakes), longer journal entries, and other languages.\n"
+                 "- Answer quality of the LLM tutor (only retrieval is measured here).\n"
+                 "- Clinical validity: this is a support tool, not a diagnosis. A counsellor must review the crisis protocol.\n"
+                 "- Next step: test on a public, labelled dataset (for example, the Dreaddit stress dataset) and a pilot with consent.\n")
+
+    out = os.path.join(ROOT, "ml", "evaluation_results.md")
+    open(out, "w").write("\n".join(lines))
+    print("\n".join(lines))
+    print(f"\nSaved to {out}")
+
+
+if __name__ == "__main__":
+    main()

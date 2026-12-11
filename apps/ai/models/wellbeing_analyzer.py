@@ -1,5 +1,6 @@
 import re
 from models.safety_layer import check_crisis_safety_ensemble
+from models import emotion_model
 from typing import List, Dict, Any, Optional
 
 STRESS_KEYWORDS = ["anxious", "overwhelmed", "depressed", "burnout", "exhausted", "panic", "hopeless", "can't focus", "cannot sleep", "stressed", "sad", "lonely"]
@@ -233,23 +234,42 @@ def score_gad7(responses: List[int]) -> Dict[str, Any]:
     else: severity = "Severe Anxiety"
     return {"raw_score": score, "max_score": 21, "severity": severity, "norm_score": score / 21.0}
 
+def _keyword_journal(text: str) -> Dict[str, Any]:
+    """Old method (fallback): count stress and positive words."""
+    text_lower = text.lower()
+    stress_hits = sum(1 for kw in STRESS_KEYWORDS if kw in text_lower)
+    pos_hits = sum(1 for kw in POSITIVE_KEYWORDS if kw in text_lower)
+    stress_prob = min(0.95, round(0.15 + (stress_hits * 0.25) - (pos_hits * 0.15), 2))
+    return {"stress_probability": max(0.05, stress_prob), "engine": "keywords", "top_emotions": []}
+
+
 def analyze_journal_text(text: str) -> Dict[str, Any]:
-    """NLP Emotion & Stress sentiment classification heuristic."""
+    """Stress and emotions in a journal entry.
+
+    Uses the local RoBERTa GoEmotions model (models/emotion_model.py) when it is
+    available, otherwise the keyword method. The text never leaves this server.
+    """
     if not text or not text.strip():
         return {
             "text_length": 0,
             "stress_probability": 0.20,
             "primary_emotion": "Neutral / Calm",
-            "emotion_scores": {"stress": 0.20, "calm": 0.80, "motivation": 0.70}
+            "emotion_scores": {"stress": 0.20, "calm": 0.80, "motivation": 0.70},
+            "engine": "none",
+            "top_emotions": [],
         }
 
-    text_lower = text.lower()
-    stress_hits = sum(1 for kw in STRESS_KEYWORDS if kw in text_lower)
-    pos_hits = sum(1 for kw in POSITIVE_KEYWORDS if kw in text_lower)
+    emotions = emotion_model.predict(text)
+    if emotions is not None:
+        result = {
+            "stress_probability": round(emotion_model.stress_from(emotions), 2),
+            "engine": emotion_model.MODEL_NAME,
+            "top_emotions": emotion_model.top(emotions, 3),
+        }
+    else:
+        result = _keyword_journal(text)
 
-    stress_prob = min(0.95, round(0.15 + (stress_hits * 0.25) - (pos_hits * 0.15), 2))
-    stress_prob = max(0.05, stress_prob)
-
+    stress_prob = result["stress_probability"]
     if stress_prob >= 0.65:
         primary_emotion = "Anxiety / High Strain"
     elif stress_prob >= 0.40:
@@ -264,8 +284,10 @@ def analyze_journal_text(text: str) -> Dict[str, Any]:
         "emotion_scores": {
             "stress": stress_prob,
             "calm": round(1.0 - stress_prob, 2),
-            "motivation": round(max(0.1, 0.8 - stress_prob * 0.5), 2)
-        }
+            "motivation": round(max(0.1, 0.8 - stress_prob * 0.5), 2),
+        },
+        "engine": result["engine"],
+        "top_emotions": result["top_emotions"],
     }
 
 def calculate_wellbeing_index(
