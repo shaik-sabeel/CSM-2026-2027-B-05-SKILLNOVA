@@ -180,7 +180,7 @@ export default function App() {
             <Route
               path={TAB_PATHS.wellbeing}
               element={guard('wellbeing', (
-                <WellbeingHub wbiBand={wbiBand} setWbiBand={setWbiBand} wbiScore={wbiScore} setWbiScore={setWbiScore} user={user} />
+                <WellbeingHub wbiBand={wbiBand} setWbiBand={setWbiBand} wbiScore={wbiScore} setWbiScore={setWbiScore} user={user} onUserChange={setUser} />
               ))}
             />
             <Route path={TAB_PATHS.counsellor} element={guard('counsellor', <CounsellorDashboard user={user} />)} />

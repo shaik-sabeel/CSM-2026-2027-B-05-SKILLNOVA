@@ -48,6 +48,8 @@ model User {
   consentWellbeing       Boolean   @default(true)
   consentBehaviour       Boolean   @default(true)
   consentCounsellorShare Boolean   @default(false)
+  // Mental Guru AI replies (messages go to the AI provider). null = not asked yet.
+  consentGuruAi          Boolean?
   consentUpdatedAt       DateTime?
 
   createdAt DateTime @default(now())

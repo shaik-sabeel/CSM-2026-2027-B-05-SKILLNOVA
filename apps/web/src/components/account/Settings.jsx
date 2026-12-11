@@ -208,6 +208,13 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
               disabled={consentState.loading}
               onChange={(v) => setConsent('counsellorShare', v)}
             />
+            <Toggle
+              label="Mental Guru: use AI replies"
+              description="Your Guru messages are sent to an AI service (Groq) to write a personal reply; they are not stored by Skill Nova. If off, Guru uses prepared offline replies. Crisis messages always get the safety screen with helplines, never an AI reply."
+              checked={!!user.consent?.guruAi}
+              disabled={consentState.loading}
+              onChange={(v) => setConsent('guruAi', v)}
+            />
           </div>
           {consentMsg}
           {consentDate && <p className="text-[11px] text-slate-500">Last changed: {consentDate}</p>}

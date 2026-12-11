@@ -11,6 +11,7 @@ import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip,
   CartesianGrid, PieChart, Pie, Cell, Legend
 } from 'recharts';
+import ReactMarkdown from 'react-markdown';
 import api from '../services/api';
 import ClinicalScreening from './wellbeing/ClinicalScreening';
 import WellbeingHistory from './wellbeing/WellbeingHistory';
@@ -320,7 +321,7 @@ function stopCalmSound() {
 /* ──────────────────────────────────────────────
    MAIN COMPONENT
 ────────────────────────────────────────────── */
-export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScore, user }) {
+export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiScore, setWbiScore, user }) {
   const [tab, setTab] = useState('assessment');
   const [answers, setAnswers] = useState([1, 1, 1, 1, 1, 1]);
   const [mood, setMood] = useState(3);
@@ -552,7 +553,8 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
     if (!presetText) setGuruInput('');
     setGuruLoading(true);
     try {
-      const res = await api.post('/mental-guru/chat', { query: text, mood_rating: mood });
+      const history = guruMsgs.slice(-6).map(m => ({ from: m.sender === 'user' ? 'student' : 'guru', text: String(m.text || '').slice(0, 1500) }));
+      const res = await api.post('/mental-guru/chat', { query: text, mood_rating: mood, history }, { timeout: 70000 });
       const guruReply = {
         sender: 'guru',
         text: res.data.response,
@@ -560,7 +562,8 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
         immediate_action: res.data.immediate_action,
         speech_text: res.data.speech_text || res.data.response.replace(/[#*`_]/g, ''),
         grounding: res.data.grounding_technique,
-        media: res.data.recommended_media
+        media: res.data.recommended_media,
+        engine: res.data.engine
       };
       setGuruMsgs(p => [...p, guruReply]);
       if (res.data.is_crisis && res.data.safety_eval) setCrisisModal(res.data.safety_eval);
@@ -571,24 +574,23 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
     }
   };
 
-  /* ── Trigger Crisis Test ── */
-  const triggerCrisisDemo = async () => {
-    setGuruLoading(true);
+  /* ── Show what the crisis screen looks like ──
+     Only shown on this screen: nothing is sent, no counsellor alert, no change to the band. */
+  const triggerCrisisDemo = () => {
+    setCrisisModal({
+      support_message: 'This is a preview of the screen students see when the safety check notices crisis language. Nothing was sent or saved.',
+      helplines: [],
+    });
+  };
+
+  /* ── Mental Guru AI consent (messages go to an AI provider) ── */
+  const [guruAi, setGuruAi] = useState(user?.consent?.guruAi ?? null);
+  const saveGuruAi = async (value) => {
     try {
-      const res = await api.post('/mental-guru/chat', {
-        query: 'I feel hopeless and want to end my life',
-        mood_rating: 1
-      });
-      if (res.data.safety_eval) {
-        setCrisisModal(res.data.safety_eval);
-        setWbiBand('Red');
-        setWbiScore(88);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setGuruLoading(false);
-    }
+      const res = await api.patch('/users/profile', { consent: { guruAi: value } });
+      setGuruAi(value);
+      onUserChange?.(res.data.user);
+    } catch { /* shown by the app */ }
   };
 
   return (
@@ -833,7 +835,7 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
                 onClick={triggerCrisisDemo}
                 className="text-rose-400 hover:text-rose-300 text-xs font-semibold flex items-center gap-1.5 underline"
               >
-                <ShieldAlert className="h-4 w-4" /> Test 3-Layer Crisis Protocol
+                <ShieldAlert className="h-4 w-4" /> Preview the crisis screen
               </button>
             </div>
           </div>
@@ -1139,10 +1141,27 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 hidden sm:flex items-center gap-1.5">
-                <HeartPulse className="h-3.5 w-3.5 text-rose-400 animate-pulse" /> Confidential Safe Space
-              </span>
+              {guruAi !== null && (
+                <label className="text-[11px] text-slate-300 flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+                  <input type="checkbox" checked={guruAi} onChange={(e) => saveGuruAi(e.target.checked)} className="accent-teal-500" />
+                  AI replies
+                </label>
+              )}
             </div>
+          </div>
+          {guruAi === null && (
+            <div role="dialog" aria-label="Choose how Mental Guru replies" className="m-4 bg-slate-900 border border-teal-500/40 rounded-2xl p-4 space-y-2 text-xs text-slate-200">
+              <p className="font-bold text-white text-sm">How should Mental Guru reply?</p>
+              <p><strong>AI replies</strong> are personal and adapt to what you write. Your messages are sent to an AI service (Groq) to write the reply and are not stored by Skill Nova. Please don't share names or other personal details.</p>
+              <p><strong>Offline replies</strong> stay on our servers and use prepared, helpful answers.</p>
+              <p className="text-slate-400">Either way, if you write something that worries us, you will see helpline numbers right away. You can change this any time.</p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button onClick={() => saveGuruAi(true)} className="bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold px-4 py-2 rounded-xl">Use AI replies</button>
+                <button onClick={() => saveGuruAi(false)} className="border border-slate-600 text-slate-200 px-4 py-2 rounded-xl">Use offline replies</button>
+              </div>
+            </div>
+          )}
+          <div className="hidden">
           </div>
 
           {/* Quick Emotion Prompt Chips */}
@@ -1193,7 +1212,13 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
                     </div>
                   )}
 
-                  <div className="whitespace-pre-wrap leading-relaxed">{m.text}</div>
+                  {m.sender === 'user'
+                    ? <div className="whitespace-pre-wrap leading-relaxed">{m.text}</div>
+                    : (
+                      <div className="leading-relaxed space-y-2 [&_strong]:text-white [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:font-bold [&_h3]:text-teal-200 [&_a]:underline">
+                        <ReactMarkdown>{m.text}</ReactMarkdown>
+                      </div>
+                    )}
 
                   {/* Grounding Exercise Steps Card */}
                   {m.grounding && (
@@ -1563,10 +1588,10 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
               </button>
               <button
                 type="button"
-                onClick={() => alert('Student wellbeing consent protocol: Campus counselling coordinator notified for confidential priority check-in.')}
+                onClick={() => { setCrisisModal(null); setTab('counsellor'); }}
                 className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg transition"
               >
-                Connect With Campus Counsellor
+                Message or book a counsellor
               </button>
             </div>
           </div>

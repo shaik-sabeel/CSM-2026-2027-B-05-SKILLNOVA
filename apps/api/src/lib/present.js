@@ -21,6 +21,7 @@ export function publicUser(u) {
       wellbeing: u.consentWellbeing,
       behaviour: u.consentBehaviour,
       counsellorShare: u.consentCounsellorShare,
+      guruAi: u.consentGuruAi,
       updatedAt: u.consentUpdatedAt,
     },
   };

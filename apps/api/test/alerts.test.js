@@ -116,3 +116,17 @@ describe('counsellor alerts', () => {
     expect((await api().patch(`/api/counsellor/alerts/${a.id}`).set(s.auth).send({ status: 'RESOLVED' })).status).toBe(403);
   });
 });
+
+describe('mental guru consent', () => {
+  it('sends use_ai only when the student agreed', async () => {
+    const { callAi } = await import('../src/services/ai.js');
+    ai.crisis = false;
+    const s = await makeUser();
+    await api().post('/api/mental-guru/chat').set(s.auth).send({ query: 'hi' });
+    expect(callAi.mock.calls.at(-1)[1].use_ai).toBe(false);
+    const saved = await api().patch('/api/users/profile').set(s.auth).send({ consent: { guruAi: true } });
+    expect(saved.body.user.consent.guruAi).toBe(true);
+    await api().post('/api/mental-guru/chat').set(s.auth).send({ query: 'hi', history: [{ from: 'student', text: 'earlier' }] });
+    expect(callAi.mock.calls.at(-1)[1]).toMatchObject({ use_ai: true, history: [{ from: 'student', text: 'earlier' }] });
+  });
+});

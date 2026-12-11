@@ -28,7 +28,7 @@ from models.quiz_generator import generate_dynamic_quiz, NotATopic
 from models.repo_interviewer import analyze_github_repo
 from models.burnout_predictor import predict_burnout_risk
 from models.job_pulse import analyze_job_market_pulse
-from models.mental_guru import get_mental_guru_advice
+from models.mental_guru import get_mental_guru_advice, get_guru_reply
 from models.stress_dashboard import generate_stress_dashboard
 from models import llm
 
@@ -90,8 +90,10 @@ class WellbeingReq(BaseModel):
     journal_text: Optional[str] = None
 
 class MentalGuruReq(BaseModel):
-    query: str
-    mood_rating: int = 3
+    query: str = Field(..., min_length=1, max_length=2000)
+    mood_rating: int = Field(3, ge=1, le=5)
+    history: Optional[List[Dict[str, Any]]] = None  # last turns: {"from": "student"|"guru", "text": "..."}
+    use_ai: bool = False  # only true when the student agreed to AI replies
 
 class SafetyReq(BaseModel):
     text: str
@@ -244,7 +246,7 @@ def analyze_wellbeing(req: WellbeingReq):
 
 @app.post("/ai/mental-guru/chat")
 def mental_guru_chat(req: MentalGuruReq):
-    return get_mental_guru_advice(req.query, req.mood_rating)
+    return get_guru_reply(req.query, req.mood_rating, req.history or [], req.use_ai)
 
 @app.post("/ai/safety/check")
 def check_safety(req: SafetyReq):

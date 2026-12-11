@@ -22,6 +22,7 @@ const analyzeSchema = z.object({
 const guruSchema = z.object({
   query: z.string().trim().min(1, 'type a message').max(2000),
   mood_rating: z.number().int().min(1).max(5).default(3),
+  history: z.array(z.object({ from: z.enum(['student', 'guru']), text: z.string().max(3000) })).max(12).optional(),
 });
 
 /** Analyse a check-in with the AI service and save it. The AI result also carries the crisis check. */
@@ -81,7 +82,8 @@ router.get('/checkins', ah(async (req, res) => {
 }));
 
 router.post('/mental-guru/chat', validate(guruSchema), ah(async (req, res) => {
-  const reply = await callAi('/ai/mental-guru/chat', req.body, 'Mental Guru', { timeout: 60000 });
+  // AI replies only if the student said yes; otherwise the offline replies (nothing leaves our servers).
+  const reply = await callAi('/ai/mental-guru/chat', { ...req.body, use_ai: req.user.consentGuruAi === true }, 'Mental Guru', { timeout: 60000 });
   if (reply.is_crisis) await recordCrisis(req.user, { source: 'guru', band: 'Red' });
   res.json(reply);
 }));
