@@ -1,0 +1,126 @@
+// Skill Nova database (PostgreSQL). Two roles only: STUDENT and COUNSELLOR.
+// Change the schema, then run:  npx prisma migrate dev --name <what-changed>
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  COUNSELLOR
+}
+
+enum Band {
+  Green
+  Amber
+  Red
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(STUDENT)
+  targetRole   String   @default("Software Engineer")
+  level        String   @default("beginner")
+  weeklyHours  Int      @default(10)
+
+  // Gamification
+  streak         Int       @default(1)
+  freezeCredits  Int       @default(2)
+  restDayActive  Boolean   @default(false)
+  lastActiveDate DateTime?
+
+  resumeScore Int @default(0)
+
+  // Consent (what the student agrees to share). Changed only by the student.
+  consentWellbeing       Boolean   @default(true)
+  consentBehaviour       Boolean   @default(true)
+  consentCounsellorShare Boolean   @default(false)
+  consentUpdatedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roadmaps   Roadmap[]
+  checkIns   CheckIn[]
+  interviews InterviewResult[]
+  resumes    ResumeAnalysis[]
+  quizzes    QuizAttempt[]
+}
+
+// A generated roadmap. The phases/topics tree is kept as JSON because the AI
+// service creates it as one document and the screen edits it as one.
+model Roadmap {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill     String
+  level     String
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+// One wellbeing check-in (questionnaire and/or journal).
+model CheckIn {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moodRating  Int
+  sleepHours  Float?
+  journalText String?
+  wbiScore    Float
+  band        Band
+  isCrisis    Boolean  @default(false)
+  analysis    Json // full result from the AI service
+  safetyEval  Json?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([isCrisis])
+}
+
+model InterviewResult {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question  String
+  score     Float
+  result    Json
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model ResumeAnalysis {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  atsScore   Int
+  jdMatch    Int
+  result     Json
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic     String
+  score     Int
+  total     Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, topic])
+}
