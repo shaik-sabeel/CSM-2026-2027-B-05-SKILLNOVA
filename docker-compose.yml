@@ -38,6 +38,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       NODE_ENV: production
+      # nginx sits in front, so trust one proxy hop (real client IP for rate limits)
+      TRUST_PROXY: 1
+      # Links in emails (password reset, confirm email) point here
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Skill Nova <no-reply@skillnova.local>}
+      # true when the site is served over HTTPS (it should be, on a real server)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     depends_on:
       db:
         condition: service_healthy

@@ -18,7 +18,7 @@ for (const { password, ...u } of demo) {
   await prisma.user.upsert({
     where: { email: u.email },
     update: {},
-    create: { ...u, passwordHash: await bcrypt.hash(password, 10) },
+    create: { ...u, emailVerifiedAt: new Date(), passwordHash: await bcrypt.hash(password, 10) },
   });
   console.log(`ok  ${u.role.toLowerCase().padEnd(10)} ${u.email}`);
 }

@@ -38,7 +38,8 @@ describe('auth', () => {
     expect(res.body.user.role).toBe('student');
     expect(res.body.user.name).toBe('Jane Doe');
     expect(res.body.user.email).toBe('jane.doe@test.edu');
-    expect(res.body.token).toBeTruthy();
+    expect(res.body.token).toBeUndefined(); // the session is an httpOnly cookie, never in the body
+    expect(res.headers['set-cookie'][0]).toMatch(/sn_session=.*HttpOnly/);
   });
 
   it('rejects short passwords, bad emails and duplicates', async () => {

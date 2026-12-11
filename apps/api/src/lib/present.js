@@ -13,6 +13,8 @@ export function publicUser(u) {
     streak: u.streak,
     freezeCredits: u.freezeCredits,
     restDayActive: u.restDayActive,
+    emailVerified: !!u.emailVerifiedAt,
+    createdAt: u.createdAt,
     consent: {
       wellbeing: u.consentWellbeing,
       behaviour: u.consentBehaviour,

@@ -27,6 +27,11 @@ model User {
   name         String
   passwordHash String
   role         Role     @default(STUDENT)
+
+  // Raised on "log out everywhere" and on password change/reset: every older
+  // session cookie stops working.
+  tokenVersion    Int       @default(0)
+  emailVerifiedAt DateTime?
   targetRole   String   @default("Software Engineer")
   level        String   @default("beginner")
   weeklyHours  Int      @default(10)
@@ -53,6 +58,27 @@ model User {
   interviews InterviewResult[]
   resumes    ResumeAnalysis[]
   quizzes    QuizAttempt[]
+  authTokens AuthToken[]
+}
+
+enum AuthTokenType {
+  PASSWORD_RESET
+  EMAIL_VERIFY
+}
+
+// One-time links sent by email. Only a SHA-256 hash of the token is stored,
+// so a database leak cannot be used to reset passwords.
+model AuthToken {
+  id        String        @id @default(uuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([userId, type])
 }
 
 // A generated roadmap. The phases/topics tree is kept as JSON because the AI

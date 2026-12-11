@@ -33,6 +33,8 @@ async function analyseAndSave(user, body) {
   }, 'Wellbeing analyser');
 
   const safetyEval = analysis.safety_eval || { is_crisis: !!analysis.is_crisis };
+  // The student turned off "save my wellbeing check-ins": show the result, keep nothing.
+  if (!user.consentWellbeing) return { analysis: { ...analysis, saved: false }, row: null };
   const row = await prisma.checkIn.create({
     data: {
       userId: user.id,
@@ -46,7 +48,7 @@ async function analyseAndSave(user, body) {
       safetyEval,
     },
   });
-  return { analysis, row };
+  return { analysis: { ...analysis, saved: true }, row };
 }
 
 const router = Router();
@@ -63,7 +65,8 @@ router.post('/wellbeing/analyze', validate(analyzeSchema), ah(async (req, res) =
 
 // Same as above but returns the saved check-in.
 router.post('/checkins', validate(analyzeSchema), ah(async (req, res) => {
-  const { row } = await analyseAndSave(req.user, req.body);
+  const { row, analysis } = await analyseAndSave(req.user, req.body);
+  if (!row) return res.json({ saved: false, wellbeing_analysis: analysis });
   res.status(201).json(presentCheckIn(row, req.user.name));
 }));
 

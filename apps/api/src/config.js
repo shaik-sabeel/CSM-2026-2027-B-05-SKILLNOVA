@@ -14,6 +14,24 @@ export const config = {
   // Fewer than this many students in a group and the counsellor sees no breakdown.
   kAnonymity: 5,
   isTest,
+  isProduction: process.env.NODE_ENV === 'production',
+
+  // Session cookie (httpOnly, so page JavaScript can never read the token)
+  cookieName: 'sn_session',
+  // HTTPS-only cookie. Default: on in production. Set COOKIE_SECURE=false only for a plain-HTTP test setup.
+  cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : process.env.NODE_ENV === 'production',
+  sessionDays: 7,
+  // Behind nginx / a load balancer, so req.ip and "secure" cookies work.
+  trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY : false,
+
+  // Links in emails point here (the web app, not the API)
+  appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  // e.g. smtp://user:pass@smtp-relay.brevo.com:587  (empty = print emails to the server log in dev)
+  smtpUrl: process.env.SMTP_URL || '',
+  mailFrom: process.env.MAIL_FROM || 'Skill Nova <no-reply@skillnova.local>',
+
+  // Login / sign-up / reset attempts allowed per IP (and per email for login)
+  authRateLimit: { windowMs: 60_000, max: Number(process.env.AUTH_RATE_LIMIT || 5) },
 };
 
 if (process.env.NODE_ENV === 'production' && config.jwtSecret.length < 32) {

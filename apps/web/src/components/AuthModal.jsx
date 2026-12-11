@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { LogIn, UserPlus, Lock, Mail, User, ShieldCheck, X } from 'lucide-react';
 import api from '../services/api';
 
-export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode = 'login' }) {
+export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPassword, initialMode = 'login' }) {
   const [isRegister, setIsRegister] = useState(initialMode === 'register');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('student@college.edu');
@@ -29,13 +29,9 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         ? { name, email, password, targetRole }
         : { email, password };
 
-      const res = await api.post(endpoint, payload);
-      const { token, user } = res.data;
-
-      localStorage.setItem('courseconnect_token', token);
-      localStorage.setItem('courseconnect_user', JSON.stringify(user));
-
-      onAuthSuccess(user, token);
+      // The API sets the login cookie; only the user's details come back.
+      const res = await api.post(endpoint, payload, { silent: true });
+      onAuthSuccess(res.data.user);
       onClose();
     } catch (err) {
       setError(err.response?.data?.error || 'Authentication failed. Please check credentials.');
@@ -148,7 +144,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-400">Password</label>
+              {!isRegister && onForgotPassword && (
+                <button type="button" onClick={onForgotPassword} className="text-[11px] text-sky-400 hover:text-sky-300 font-semibold">
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <div className="relative">
               <Lock className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
               <input 
