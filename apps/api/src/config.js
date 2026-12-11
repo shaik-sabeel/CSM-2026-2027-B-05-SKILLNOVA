@@ -16,10 +16,10 @@ export const config = {
   isTest,
 };
 
+if (process.env.NODE_ENV === 'production' && config.jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET must be set to a random value of at least 32 characters in production.');
+}
 if (!config.jwtSecret) {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET must be set in production.');
-  }
   config.jwtSecret = 'dev-only-insecure-secret';
   if (!isTest) console.warn('WARNING: JWT_SECRET is not set; using an insecure dev secret. Set it in apps/api/.env.');
 }

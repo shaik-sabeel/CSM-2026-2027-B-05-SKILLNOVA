@@ -1,0 +1,5 @@
+# Optional heavy models (Stage C: real emotion model, embeddings). ~2 GB.
+-r requirements.txt
+sentence-transformers>=2.2.2
+transformers>=4.30.0
+torch>=2.0.0
