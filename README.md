@@ -23,13 +23,15 @@
 ### EdTech Core
 | Feature | How it works today |
 |---|---|
-| Skill Roadmap Engine | Template of 4 phases / 7 topics filled for the chosen skill, Pydantic-checked; wellbeing band lightens the load (LLM-written roadmaps are planned in Stage D) |
-| AI Tutor (RAG) | 26 Markdown notes → hybrid search (BGE-small embeddings + TF-IDF) → Groq LLM answers **only from the found notes** with [n] citations; says when something is not in the notes |
-| AI Mock Interview | Web Speech API + STAR keywords + filler words + words-per-minute (answer correctness: Stage D) |
-| ATS Resume Analyzer | Keyword extraction against 30 common skills + JD match |
-| Adaptive Quizzes | Small question bank with shuffled options (large bank + spaced repetition: Stage D) |
+| Skill Roadmap Engine | Groq LLM plans phases, topics, practice tasks and projects for **any** skill, level and time budget (schema-checked; the app adds ids, weeks and search links; template fallback); stress lightens the plan |
+| AI Tutor (RAG) | 26 Markdown notes → hybrid search (BGE-small embeddings + TF-IDF) → LLM answers **only from the found notes** with [n] citations; says when something is not in the notes |
+| AI Mock Interview | LLM writes questions from the resume + JD (or from the student's **GitHub repo**); judges each answer for correctness, depth, structure and communication against key points; up to 2 follow-ups; spoken answers via **Groq Whisper**; real pace and filler words |
+| Resume | PDF upload; explainable ATS checks; JD skill match; AI rewrites of the student's own bullets with a code check that **no skill or number is invented**; resume builder with PDF download |
+| Adaptive Quizzes | AI-written MCQs saved in a shared question bank; graded on the server; difficulty follows scores; spaced revision (1, 2, 4 … 30 days) |
+| Coding Practice | 30 DSA problems, 147 tests; Python (Pyodide) and JavaScript run in the student's browser; progress saved |
+| Job & Internship Tracker | Board from Wishlist to Offer with deadlines and notes |
 | Deep Focus Mode | Pomodoro timer with webcam / microphone distraction checks in the browser |
-| Placement Readiness Score | Explainable weighted score (skills 35%, interview 25%, resume 15%, consistency 15%, project 10%); wellbeing is deliberately excluded |
+| Placement Readiness Score | Explainable weighted score from real activity (skills 35%, interview 25%, resume 15%, consistency 15%, project 10%); wellbeing is deliberately excluded |
 
 ### HealthTech Core
 | Feature | How it works today |
