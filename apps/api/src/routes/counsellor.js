@@ -6,6 +6,9 @@ import { ah, HttpError } from '../lib/http.js';
 import { validate } from '../middleware/validate.js';
 import { config } from '../config.js';
 import { OVERDUE_MS, sourceLabel } from '../services/alerts.js';
+import { decryptText, encryptText } from '../lib/crypto.js';
+import { sendMail } from '../services/mail.js';
+import { messageOut, when } from './support.js';
 
 const router = Router();
 const STATUS_LABEL = { NEW: 'New', CONTACTED: 'Contacted', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved' };
@@ -26,7 +29,8 @@ function overdue(a, now = Date.now()) {
 
 function present(a) {
   // A student who later turned sharing off stays anonymous here.
-  const shared = a.student.consentCounsellorShare;
+  // (Chat alerts: the student wrote to the counsellors themselves, so they are already known there.)
+  const shared = a.student.consentCounsellorShare || a.source === 'chat';
   return {
     id: a.id,
     student: shared ? { id: a.student.id, name: a.student.name, email: a.student.email } : { id: null, name: 'Student (sharing turned off)', email: null },
@@ -137,6 +141,119 @@ router.post('/alerts/:id/notes', validate(noteSchema), ah(async (req, res) => {
   const a = await getAlert(req.params.id);
   const n = await prisma.alertNote.create({ data: { alertId: a.id, authorId: req.user.id, kind: 'note', text: req.body.text } });
   res.status(201).json({ id: n.id, kind: n.kind, text: n.text, author: req.user.name, created_at: n.createdAt });
+}));
+
+/* ------------------------- Slots & appointments ------------------------- */
+
+const TZ_OFFSET = process.env.APP_TZ_OFFSET || '+05:30';
+const slotsSchema = z.object({
+  date: z.string().date('use a date like 2027-01-15'),
+  start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'use a time like 10:30'),
+  count: z.number().int().min(1).max(12).default(1),
+  durationMin: z.number().int().min(15).max(120).default(30),
+  mode: z.enum(['in_person', 'online']).default('in_person'),
+  location: z.string().trim().max(300).optional(),
+});
+const apptSchema = z.object({ status: z.enum(['COMPLETED', 'NO_SHOW']) });
+
+router.get('/slots', ah(async (req, res) => {
+  const slots = await prisma.counsellorSlot.findMany({
+    where: { counsellorId: req.user.id, startsAt: { gte: new Date(Date.now() - 7 * 86400000) } },
+    include: { appointment: { include: { student: { select: { name: true, email: true } } } } },
+    orderBy: { startsAt: 'asc' },
+  });
+  res.json(slots.map(s => ({
+    id: s.id, starts_at: s.startsAt, ends_at: s.endsAt, mode: s.mode, location: s.location,
+    appointment: s.appointment && {
+      id: s.appointment.id, status: s.appointment.status, reason: decryptText(s.appointment.reason),
+      student: s.appointment.student,
+    },
+  })));
+}));
+
+// Add 1-12 back-to-back slots, e.g. 10:00, 10:30, 11:00 (times in the college time zone).
+router.post('/slots', validate(slotsSchema), ah(async (req, res) => {
+  const { date, start, count, durationMin, mode, location } = req.body;
+  const first = new Date(`${date}T${start}:00${TZ_OFFSET}`);
+  if (first < new Date()) throw new HttpError(400, 'Choose a time in the future.');
+  const rows = Array.from({ length: count }, (_, i) => {
+    const startsAt = new Date(first.getTime() + i * durationMin * 60000);
+    return { counsellorId: req.user.id, startsAt, endsAt: new Date(startsAt.getTime() + durationMin * 60000), mode, location: location || null };
+  });
+  const made = await prisma.counsellorSlot.createMany({ data: rows, skipDuplicates: true });
+  res.status(201).json({ created: made.count, skipped: rows.length - made.count });
+}));
+
+router.delete('/slots/:id', ah(async (req, res) => {
+  const slot = await prisma.counsellorSlot.findFirst({ where: { id: req.params.id, counsellorId: req.user.id }, include: { appointment: true } });
+  if (!slot) throw new HttpError(404, 'Slot not found.');
+  if (slot.appointment) throw new HttpError(400, 'A student booked this time. Cancel the booking first.');
+  await prisma.counsellorSlot.delete({ where: { id: slot.id } });
+  res.json({ message: 'Slot removed.' });
+}));
+
+async function ownAppointment(counsellorId, id) {
+  const a = await prisma.appointment.findFirst({ where: { id, slot: { counsellorId } }, include: { slot: true, student: true } });
+  if (!a) throw new HttpError(404, 'Booking not found.');
+  return a;
+}
+
+router.patch('/appointments/:id', validate(apptSchema), ah(async (req, res) => {
+  const a = await ownAppointment(req.user.id, req.params.id);
+  if (a.slot.startsAt > new Date()) throw new HttpError(400, 'You can mark a session only after it has started.');
+  const u = await prisma.appointment.update({ where: { id: a.id }, data: { status: req.body.status } });
+  res.json({ id: u.id, status: u.status });
+}));
+
+router.delete('/appointments/:id', ah(async (req, res) => {
+  const a = await ownAppointment(req.user.id, req.params.id);
+  await prisma.appointment.delete({ where: { id: a.id } });
+  await sendMail({
+    to: a.student.email,
+    subject: `Your counselling session on ${when(a.slot.startsAt)} was cancelled`,
+    text: `Hi ${a.student.name},\n\nSorry, the counsellor had to cancel your session on ${when(a.slot.startsAt)}. Please book another time in Skill Nova, or send a message in the counsellor chat.\n\nIf you need help right now, call Tele-MANAS 14416 (24/7, free).`,
+  });
+  res.json({ message: 'Booking cancelled; the student was told by email.' });
+}));
+
+/* ---------------------------------- Chat ---------------------------------- */
+
+const replySchema = z.object({ body: z.string().trim().min(1, 'write a message').max(2000) });
+
+router.get('/conversations', ah(async (_req, res) => {
+  const convs = await prisma.conversation.findMany({
+    orderBy: { lastMessageAt: 'desc' }, take: 100,
+    include: {
+      student: { select: { id: true, name: true, email: true } },
+      messages: { orderBy: { createdAt: 'desc' }, take: 1 },
+      _count: { select: { messages: { where: { fromStudent: true, readAt: null } } } },
+    },
+  });
+  res.json(convs.map(c => ({
+    id: c.id, student: c.student, last_message_at: c.lastMessageAt, unread: c._count.messages,
+    preview: c.messages[0] ? decryptText(c.messages[0].body).slice(0, 90) : '',
+  })));
+}));
+
+router.get('/conversations/:id', ah(async (req, res) => {
+  const conv = await prisma.conversation.findUnique({ where: { id: req.params.id }, include: { student: { select: { name: true, email: true } } } });
+  if (!conv) throw new HttpError(404, 'Conversation not found.');
+  const messages = await prisma.message.findMany({ where: { conversationId: conv.id }, orderBy: { createdAt: 'asc' }, take: 300, include: { sender: { select: { name: true } } } });
+  await prisma.message.updateMany({ where: { conversationId: conv.id, fromStudent: true, readAt: null }, data: { readAt: new Date() } });
+  res.json({ id: conv.id, student: conv.student, messages: messages.map(messageOut) });
+}));
+
+router.post('/conversations/:id/messages', validate(replySchema), ah(async (req, res) => {
+  const conv = await prisma.conversation.findUnique({ where: { id: req.params.id } });
+  if (!conv) throw new HttpError(404, 'Conversation not found.');
+  const [msg] = await prisma.$transaction([
+    prisma.message.create({
+      data: { conversationId: conv.id, senderId: req.user.id, fromStudent: false, body: encryptText(req.body.body) },
+      include: { sender: { select: { name: true } } },
+    }),
+    prisma.conversation.update({ where: { id: conv.id }, data: { lastMessageAt: new Date() } }),
+  ]);
+  res.status(201).json(messageOut(msg));
 }));
 
 export default router;

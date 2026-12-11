@@ -8,6 +8,7 @@ const SOURCE_LABEL = {
   journal: 'Journal entry',
   phq9: 'PHQ-9 question 9 (thoughts of self-harm)',
   guru: 'Mental Guru chat',
+  chat: 'Message to the counsellors',
   assessment: 'Wellbeing check-in',
 };
 export const sourceLabel = (s) => SOURCE_LABEL[s] || s;

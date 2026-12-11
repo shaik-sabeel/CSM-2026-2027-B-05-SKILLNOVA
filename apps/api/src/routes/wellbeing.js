@@ -5,6 +5,7 @@ import { ah } from '../lib/http.js';
 import { validate } from '../middleware/validate.js';
 import { callAi } from '../services/ai.js';
 import { presentCheckIn } from '../lib/present.js';
+import { encryptText } from '../lib/crypto.js';
 import { crisisSource, recordCrisis } from '../services/alerts.js';
 
 const score = z.number().int().min(0).max(4);
@@ -44,7 +45,7 @@ async function analyseAndSave(user, body) {
       userId: user.id,
       moodRating: body.mood_rating,
       sleepHours: body.sleep_hours ?? null,
-      journalText: body.journal_text || null,
+      journalText: encryptText(body.journal_text || null), // encrypted at rest (AES-256-GCM)
       wbiScore: analysis.wbi_score,
       band: analysis.band,
       isCrisis: !!safetyEval.is_crisis,

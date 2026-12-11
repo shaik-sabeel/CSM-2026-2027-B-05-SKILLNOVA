@@ -1,3 +1,5 @@
+import { decryptText } from './crypto.js';
+
 // Turn database rows into the JSON shapes the web app already uses,
 // so the screens did not need to change when storage moved to PostgreSQL.
 
@@ -36,7 +38,7 @@ export function presentCheckIn(c, userName) {
     date: c.createdAt,
     mood_rating: c.moodRating,
     sleep_hours: c.sleepHours,
-    journal_text: c.journalText,
+    journal_text: decryptText(c.journalText),
     wellbeing_analysis: c.analysis,
     safety_eval: c.safetyEval ?? { is_crisis: c.isCrisis },
   };

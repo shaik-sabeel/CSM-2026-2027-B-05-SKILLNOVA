@@ -3,12 +3,15 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Clock, HeartPulse, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import api, { errorMessage } from '../services/api';
+import { dayLabel, shortDateTime } from '../lib/time';
 import { useCohort } from '../lib/queries';
 import { ErrorNotice, Spinner } from './ui/Status';
+import CounsellorSessions from './counsellor/CounsellorSessions';
+import CounsellorMessages from './counsellor/CounsellorMessages';
 
 const STATUSES = [['NEW', 'New'], ['CONTACTED', 'Contacted'], ['IN_PROGRESS', 'In progress'], ['RESOLVED', 'Resolved']];
 const FILTERS = [['open', 'Open'], ['NEW', 'New'], ['CONTACTED', 'Contacted'], ['IN_PROGRESS', 'In progress'], ['RESOLVED', 'Resolved'], ['all', 'All']];
-const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = shortDateTime;
 const STATUS_STYLE = {
   NEW: 'bg-red-500/15 text-red-200 border-red-500/40',
   CONTACTED: 'bg-sky-500/15 text-sky-200 border-sky-500/40',
@@ -75,7 +78,7 @@ function AlertDetail({ id, onChanged }) {
           <div className="flex flex-wrap gap-1">
             {a.recent_checkins.map((c, i) => (
               <span key={i} title={when(c.date)} className={`text-[10px] px-2 py-0.5 rounded-full border ${c.band === 'Red' ? 'border-red-500/50 text-red-200' : c.band === 'Amber' ? 'border-amber-500/50 text-amber-200' : 'border-emerald-500/50 text-emerald-200'}`}>
-                {new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} {c.band}
+                {dayLabel(c.date)} {c.band}
               </span>
             ))}
           </div>
@@ -105,6 +108,25 @@ function AlertDetail({ id, onChanged }) {
 }
 
 export default function CounsellorDashboard() {
+  const [view, setView] = useState('alerts');
+  const convs = useQuery({ queryKey: ['counsellor', 'conversations'], queryFn: () => api.get('/counsellor/conversations', { silent: true }).then(r => r.data), refetchInterval: 30000 });
+  const unread = (convs.data || []).reduce((n, c) => n + c.unread, 0);
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Counsellor sections" className="flex flex-wrap gap-2">
+        {[['alerts', 'Alerts & overview'], ['sessions', 'Sessions'], ['messages', `Messages${unread ? ` (${unread})` : ''}`]].map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
+            className={`text-xs font-semibold px-4 py-2 rounded-xl border ${view === k ? 'bg-sky-500/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
+        ))}
+      </div>
+      {view === 'alerts' && <AlertsView />}
+      {view === 'sessions' && <CounsellorSessions />}
+      {view === 'messages' && <CounsellorMessages />}
+    </div>
+  );
+}
+
+function AlertsView() {
   const qc = useQueryClient();
   const cohort = useCohort();
   const [filter, setFilter] = useState('open');

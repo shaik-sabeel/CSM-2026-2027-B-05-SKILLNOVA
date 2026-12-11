@@ -14,6 +14,7 @@ import {
 import api from '../services/api';
 import ClinicalScreening from './wellbeing/ClinicalScreening';
 import WellbeingHistory from './wellbeing/WellbeingHistory';
+import CounsellorConnect from './wellbeing/CounsellorConnect';
 
 /* ──────────────────────────────────────────────
    COLOR & STATUS CONSTANTS
@@ -693,6 +694,7 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
             { id: 'assessment', icon: <Compass className="h-4 w-4" />, label: '📋 Stress Assessment (6 MCQs)' },
             { id: 'clinical',   icon: <Compass className="h-4 w-4" />, label: '🩺 PHQ-9 & GAD-7' },
             { id: 'history',    icon: <BarChart2 className="h-4 w-4" />, label: '📈 My History' },
+            { id: 'counsellor', icon: <Brain className="h-4 w-4" />, label: '🤝 Talk to a Counsellor' },
             { id: 'dashboard',  icon: <BarChart2 className="h-4 w-4" />, label: '📊 Python Stress Dashboard' },
             { id: 'guru',       icon: <Brain className="h-4 w-4" />,   label: '🧘 Mental Guru AI Counselor' },
             { id: 'media',      icon: <Youtube className="h-4 w-4 text-red-400" />, label: '🎬 Daily Relief & Media' },
@@ -1373,6 +1375,8 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
       )}
 
       {tab === 'history' && <WellbeingHistory saving={user?.consent?.wellbeing !== false} />}
+
+      {tab === 'counsellor' && <CounsellorConnect onCrisis={setCrisisModal} />}
 
       {tab === 'journal' && (
         <div className="space-y-6">
