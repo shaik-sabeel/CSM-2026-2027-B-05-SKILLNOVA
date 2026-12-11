@@ -4,6 +4,7 @@ import {
   AlertTriangle, RefreshCw, ShieldAlert, CheckSquare, Square, 
   FolderGit2, Award, CheckCircle2, Star, Layers, PieChart 
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import api from '../services/api';
 import { useRefreshStudentData } from '../lib/queries';
 import { ErrorNotice } from './ui/Status';
@@ -109,23 +110,26 @@ export default function RoadmapView({ wbiBand, user }) {
     }
   };
 
-  const handleAdaptForStress = async () => {
+  // Wellbeing-aware pace: what the latest check-in suggests, and the plan's current pace.
+  const [hideSuggestion, setHideSuggestion] = useState(false);
+  const load = useQuery({
+    queryKey: ['roadmap-load', roadmap?.id, roadmap?.load_mode],
+    queryFn: () => api.get(`/roadmaps/${roadmap.id}/load`, { silent: true }).then(r => r.data),
+    enabled: !!roadmap?.id,
+  });
+  const setPace = async (mode) => {
     if (!roadmap) return;
     setLoading(true);
     try {
-      const res = await api.post('/planner/replan', {
-        roadmap: roadmap,
-        wbi_score: 55.0,
-        wbi_band: 'Amber'
-      });
+      const res = await api.post('/planner/replan', { roadmap: { id: roadmap.id }, mode });
       setRoadmap(res.data);
+      setHideSuggestion(true);
       refreshStudentData();
-    } catch (err) {
-      console.error('Adapt planner error:', err);
-    } finally {
+    } catch { /* shown by the app */ } finally {
       setLoading(false);
     }
   };
+
 
   // Calculate course completion metrics
   let totalTopics = 0;
@@ -209,13 +213,17 @@ export default function RoadmapView({ wbiBand, user }) {
             <span>{loading ? 'Generating Roadmap...' : 'Generate Step-by-Step Roadmap'}</span>
           </button>
 
-          <button 
-            onClick={handleAdaptForStress}
-            className="bg-amber-500/10 border border-amber-500/40 text-amber-400 hover:bg-amber-500/20 text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center space-x-2"
-          >
-            <ShieldAlert className="h-4 w-4" />
-            <span>Simulate Wellbeing Re-balancer (-30% Load)</span>
-          </button>
+          {roadmap && (
+            <label className="text-xs text-slate-300 flex items-center gap-2">
+              Pace
+              <select value={roadmap.load_mode || 'normal'} disabled={loading} onChange={(e) => setPace(e.target.value)}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white">
+                <option value="normal">Normal</option>
+                <option value="lighter">Lighter (70%, 2 rest days)</option>
+                <option value="rest">Rest (50%, 3 rest days)</option>
+              </select>
+            </label>
+          )}
         </div>
       </div>
 
@@ -266,14 +274,31 @@ export default function RoadmapView({ wbiBand, user }) {
         </div>
       )}
 
-      {/* Wellbeing Adjustment Notice */}
+      {/* Suggestion from the latest wellbeing check-in */}
+      {load.data?.suggestion && !hideSuggestion && (
+        <div role="status" className="bg-sky-500/10 border border-sky-500/40 rounded-xl p-4 text-xs text-sky-100 flex flex-wrap items-center gap-3">
+          <ShieldAlert className="h-5 w-5 text-sky-300 shrink-0" aria-hidden="true" />
+          <p className="flex-1 min-w-[12rem]">
+            Your check-in on {new Date(load.data.suggestion.checked_at).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })} was <strong>{load.data.suggestion.band}</strong>.{' '}
+            {load.data.suggestion.mode === 'normal' ? 'You seem to be doing better: go back to your normal pace?' : `Make this plan ${load.data.suggestion.mode === 'rest' ? 'much lighter (half pace, 3 rest days)' : 'lighter (30% less, 2 rest days)'}? Your progress stays the same.`}
+          </p>
+          <button onClick={() => setPace('auto')} disabled={loading} className="bg-sky-500 hover:bg-sky-400 text-white font-bold px-3 py-1.5 rounded-lg disabled:opacity-50">
+            {load.data.suggestion.mode === 'normal' ? 'Back to normal pace' : 'Lighten my plan'}
+          </button>
+          <button onClick={() => setHideSuggestion(true)} className="text-sky-200 underline">Not now</button>
+        </div>
+      )}
+
+      {/* Plan is lighter because of stress */}
       {roadmap?.wellbeing_adjusted && (
-        <div className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 text-xs text-amber-300 flex items-start space-x-3">
-          <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold block">Wellbeing-Aware Planner Active</span>
-            <span>{roadmap.adjustment_reason}</span>
+        <div className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 text-xs text-amber-200 flex flex-wrap items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="flex-1 min-w-[12rem] space-y-1">
+            <span className="font-bold block">Your plan is {roadmap.load_mode === 'rest' ? 'at rest pace' : 'lighter'} right now</span>
+            <span className="block">{roadmap.adjustment_reason}</span>
+            {roadmap.rest_days?.length > 0 && <span className="block">Rest days: {roadmap.rest_days.join(', ')}.</span>}
           </div>
+          <button onClick={() => setPace('normal')} disabled={loading} className="border border-amber-400/60 text-amber-100 hover:bg-amber-500/20 font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50">Back to normal pace</button>
         </div>
       )}
 

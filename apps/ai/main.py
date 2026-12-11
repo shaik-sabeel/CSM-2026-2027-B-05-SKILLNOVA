@@ -22,7 +22,7 @@ from models.interview_engine import ai_interview_flow, ai_evaluate_answer
 from models.transcribe import transcribe, TranscribeError
 from models.wellbeing_analyzer import calculate_wellbeing_index, STRESS_ASSESSMENT_QUESTIONS, score_assessment_questionnaire
 from models.safety_layer import check_crisis_safety_ensemble
-from models.adaptive_planner import adapt_roadmap_for_wellbeing
+from models.adaptive_planner import adapt_roadmap_for_wellbeing, apply_load_mode, mode_for_band
 from models.readiness_predictor import predict_placement_readiness
 from models.quiz_generator import generate_dynamic_quiz, NotATopic
 from models.repo_interviewer import analyze_github_repo
@@ -99,8 +99,9 @@ class SafetyReq(BaseModel):
 
 class ReplanReq(BaseModel):
     roadmap: Dict[str, Any]
-    wbi_score: float
-    wbi_band: str
+    wbi_score: Optional[float] = None
+    wbi_band: Optional[str] = None
+    mode: Optional[str] = None  # normal | lighter | rest (wins over the band)
 
 class ReadinessReq(BaseModel):
     skill_mastery: float = 0.0
@@ -251,7 +252,11 @@ def check_safety(req: SafetyReq):
 
 @app.post("/ai/planner/replan")
 def replan_roadmap(req: ReplanReq):
-    return adapt_roadmap_for_wellbeing(req.roadmap, req.wbi_score, req.wbi_band)
+    mode = req.mode or mode_for_band(req.wbi_band or "Green")
+    try:
+        return apply_load_mode(req.roadmap, mode, req.wbi_band)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/ai/readiness/predict")
 def predict_readiness(req: ReadinessReq):

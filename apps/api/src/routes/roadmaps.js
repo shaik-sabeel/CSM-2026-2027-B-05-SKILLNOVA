@@ -22,9 +22,18 @@ const topicSchema = z.object({ status: z.enum(['pending', 'completed', 'in_progr
 const projectSchema = z.object({ project_id: z.string().min(1).max(40) });
 const replanSchema = z.object({
   roadmap: z.object({ id: z.string() }).passthrough(),
-  wbi_score: z.number().min(0).max(100),
-  wbi_band: z.enum(['Green', 'Amber', 'Red']),
+  // auto = follow the latest wellbeing check-in; or the student chooses.
+  mode: z.enum(['auto', 'normal', 'lighter', 'rest']).default('auto'),
 });
+const RECENT_MS = 7 * 86400000;
+const BAND_MODE = { Green: 'normal', Amber: 'lighter', Red: 'rest' };
+
+/** The study load the latest check-in (last 7 days) suggests, or null. */
+async function suggestedLoad(user) {
+  const last = await prisma.checkIn.findFirst({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, select: { band: true, createdAt: true } });
+  if (!last || Date.now() - last.createdAt.getTime() > RECENT_MS) return null;
+  return { band: last.band, checked_at: last.createdAt, mode: BAND_MODE[last.band] };
+}
 
 /** Course totals shown on the roadmap page, recomputed after every change. */
 function withProgress(data) {
@@ -96,12 +105,31 @@ router.patch('/:id/phases/:pnum/select-project', validate(projectSchema), ah(asy
 }));
 
 // Wellbeing re-balancer: lighten the plan and save it over the student's copy.
+// What the roadmap page should suggest ("make this week lighter?").
+router.get('/:id/load', ah(async (req, res) => {
+  const r = await ownRoadmap(req.user.id, req.params.id);
+  const current = r.data.load_mode || 'normal';
+  const sugg = await suggestedLoad(req.user);
+  res.json({
+    current_mode: current,
+    suggestion: sugg && sugg.mode !== current ? sugg : null,
+    adjustment_reason: r.data.adjustment_reason || null,
+    load_changed_at: r.data.load_changed_at || null,
+  });
+}));
+
+// Wellbeing re-balancer: change the plan's load and save it over the student's copy.
 export const replanRouter = Router();
 replanRouter.post('/replan', validate(replanSchema), ah(async (req, res) => {
   const r = await ownRoadmap(req.user.id, req.body.roadmap.id);
-  const adjusted = await callAi('/ai/planner/replan', {
-    roadmap: r.data, wbi_score: req.body.wbi_score, wbi_band: req.body.wbi_band,
-  }, 'Adaptive planner');
+  let mode = req.body.mode;
+  let band;
+  if (mode === 'auto') {
+    const sugg = await suggestedLoad(req.user);
+    if (!sugg) throw new HttpError(400, 'There is no wellbeing check-in from the last 7 days. Do a quick check-in first, or choose a pace yourself.');
+    ({ mode, band } = sugg);
+  }
+  const adjusted = await callAi('/ai/planner/replan', { roadmap: r.data, mode, wbi_band: band }, 'Adaptive planner');
   const row = await prisma.roadmap.update({ where: { id: r.id }, data: { data: withProgress(adjusted) } });
   res.json(presentRoadmap(row));
 }));
