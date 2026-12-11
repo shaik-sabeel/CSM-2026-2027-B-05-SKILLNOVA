@@ -60,6 +60,7 @@ model User {
   quizzes    QuizAttempt[]
   authTokens AuthToken[]
   reviews    TopicReview[]
+  codingRuns CodingSubmission[]
 }
 
 enum AuthTokenType {
@@ -190,4 +191,20 @@ model TopicReview {
 
   @@unique([userId, topicKey])
   @@index([userId, dueAt])
+}
+
+// Coding practice: each "Submit" (code runs in the student's browser; this is practice, not an exam).
+model CodingSubmission {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId String
+  language  String
+  passed    Int
+  total     Int
+  solved    Boolean
+  code      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, problemId])
 }

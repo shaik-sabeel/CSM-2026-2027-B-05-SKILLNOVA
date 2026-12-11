@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   BookOpen, Brain, FileText, Video, Award, HeartPulse, 
   Users, Sparkles, LogIn, LogOut, Home, Flame, Lock, UserPlus,
-  Menu, X, ShieldCheck, ChevronRight, Settings
+  Menu, X, ShieldCheck, ChevronRight, Settings, Code2
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -25,6 +25,7 @@ export default function Navbar({
     { id: 'focus', label: 'Deep Focus Mode', icon: Flame, badge: 'Live AI' },
     { id: 'resume', label: 'Resume Analyzer', icon: FileText },
     { id: 'quizzes', label: 'Adaptive Quizzes', icon: Award },
+    { id: 'practice', label: 'Coding Practice', icon: Code2 },
     { id: 'wellbeing', label: 'Mental Sanctuary', icon: HeartPulse, badge: 'Wellness' },
     { id: 'settings', label: 'Settings & Privacy', icon: Settings },
   ];
