@@ -21,7 +21,7 @@ if (existing) {
 } else {
   const password = crypto.randomBytes(9).toString('base64url');
   await prisma.user.create({
-    data: { email, name, role: 'COUNSELLOR', passwordHash: await bcrypt.hash(password, 10) },
+    data: { email, name, role: 'COUNSELLOR', emailVerifiedAt: new Date(), passwordHash: await bcrypt.hash(password, 10) },
   });
   console.log(`Created counsellor ${email}`);
   console.log(`Temporary password: ${password}`);

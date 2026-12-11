@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
@@ -15,7 +16,18 @@ import counsellorRoutes from './routes/counsellor.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(cors(config.corsOrigins.length ? { origin: config.corsOrigins } : {}));
+  if (config.trustProxy) app.set('trust proxy', config.trustProxy);
+
+  // Which websites may call the API with the login cookie.
+  //  - CORS_ORIGINS set: only those.
+  //  - not set, production: none (the web app is served from the same site by nginx).
+  //  - not set, development: any localhost / 127.0.0.1 port.
+  const devOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  const origin = config.corsOrigins.length
+    ? config.corsOrigins
+    : config.isProduction ? false : (o, cb) => cb(null, !o || devOrigin.test(o));
+  app.use(cors({ origin, credentials: true }));
+  app.use(cookieParser());
   app.use(express.json({ limit: '200kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
