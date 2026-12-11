@@ -9,6 +9,7 @@ import { validate } from '../middleware/validate.js';
 
 const PROBLEMS = JSON.parse(readFileSync(new URL('../../data/problems.json', import.meta.url), 'utf8'));
 const BY_ID = new Map(PROBLEMS.map(p => [p.id, p]));
+export const PROBLEM_COUNT = PROBLEMS.length;
 
 const router = Router();
 

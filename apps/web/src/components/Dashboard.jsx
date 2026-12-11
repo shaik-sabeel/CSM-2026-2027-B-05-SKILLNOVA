@@ -148,6 +148,52 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
         </div>
       </div>
 
+      {/* What to do next + real progress across features */}
+      {d?.progress && (
+        <div className="grid lg:grid-cols-[1.1fr_1.4fr] gap-4">
+          <section aria-labelledby="next-steps" className="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-3">
+            <h3 id="next-steps" className="text-sm font-bold text-white">What to do next</h3>
+            {d.next_steps?.length ? (
+              <ol className="space-y-2">
+                {d.next_steps.map((n, i) => (
+                  <li key={i}>
+                    <button onClick={() => setActiveTab(n.tab)}
+                      className="w-full text-left text-xs bg-slate-900 hover:bg-slate-700 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2">
+                      <span className={`h-5 w-5 shrink-0 rounded-full flex items-center justify-center text-[10px] font-bold ${n.kind === 'deadline' ? 'bg-red-500/20 text-red-200' : n.kind === 'revision' ? 'bg-amber-500/20 text-amber-200' : 'bg-sky-500/20 text-sky-200'}`}>{i + 1}</span>
+                      <span className="text-slate-200 flex-1">{n.text}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="text-xs text-slate-400">You are all caught up. Great work!</p>}
+          </section>
+          <section aria-labelledby="my-progress" className="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-3">
+            <h3 id="my-progress" className="text-sm font-bold text-white">My progress</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              {[
+                ['Study streak', `${d.progress.streak} day${d.progress.streak === 1 ? '' : 's'}`, `${d.progress.active_days_last_14}/14 active days`, null],
+                ['Quizzes', d.progress.quizzes.topics ? `${d.progress.quizzes.avg_pct}%` : '—', `${d.progress.quizzes.topics} topic(s)${d.progress.quizzes.due_revisions.length ? ` · ${d.progress.quizzes.due_revisions.length} due` : ''}`, 'quizzes'],
+                ['Coding', `${d.progress.coding.solved}/${d.progress.coding.total}`, 'problems solved', 'practice'],
+                ['Interviews', d.progress.interviews.count ? `${d.progress.interviews.avg_score}/100` : '—', `${d.progress.interviews.count} answer(s) scored`, 'interview'],
+                ['Resume', d.progress.resume ? `${d.progress.resume.ats_score}/100` : '—', d.progress.resume ? 'latest ATS check' : 'not checked yet', 'resume'],
+                ['Applications', `${d.progress.applications.total}`, `${d.progress.applications.in_progress} in progress · ${d.progress.applications.offers} offer(s)`, 'applications'],
+              ].map(([label, value, hint, tab]) => {
+                const Tag = tab ? 'button' : 'div';
+                return (
+                  <Tag key={label} {...(tab ? { onClick: () => setActiveTab(tab) } : {})}
+                    className={`text-left bg-slate-900 border border-slate-700 rounded-xl p-3 ${tab ? 'hover:border-sky-500/60' : ''}`}>
+                    <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">{label}</span>
+                    <span className="block text-lg font-extrabold text-white">{value}</span>
+                    <span className="block text-[10px] text-slate-500">{hint}</span>
+                  </Tag>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* Active Roadmap Progress Banner */}
       {progress.hasActiveRoadmap ? (
         <div className="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
