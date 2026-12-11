@@ -1,29 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Users, ShieldCheck, HeartPulse, AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
-import api from '../services/api';
+import { useCohort } from '../lib/queries';
+import { ErrorNotice, Spinner } from './ui/Status';
 
 export default function CounsellorDashboard() {
-  const [cohortData, setCohortData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchCohortMetrics();
-  }, []);
-
-  const fetchCohortMetrics = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/counsellor/cohort');
-      setCohortData(res.data);
-      setError(null);
-    } catch (err) {
-      console.error('Failed to fetch counsellor cohort metrics:', err);
-      setError(err.response?.data?.error || 'Could not load cohort data. Is the API running?');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const cohort = useCohort();
+  const cohortData = cohort.data;
+  const loading = cohort.isFetching;
+  const error = cohort.isError ? cohort.error : null;
+  const fetchCohortMetrics = () => cohort.refetch();
 
   // Real data only: no sample numbers or sample crisis alerts when the API fails.
   const data = cohortData || { cohort_total: 0, assessed_students: 0, wellbeing_bands: null, consented_alerts: [] };
@@ -59,9 +44,8 @@ export default function CounsellorDashboard() {
         </p>
       </div>
 
-      {error && (
-        <div className="bg-red-500/10 border border-red-500/40 text-red-300 text-xs rounded-xl p-3">{error}</div>
-      )}
+      {error && <ErrorNotice error={error} onRetry={fetchCohortMetrics} title="Could not load cohort data" />}
+      {cohort.isPending && <Spinner label="Loading cohort data…" />}
       {!error && cohortData && !bands && (
         <div className="bg-slate-800/90 border border-slate-600 text-slate-300 text-xs rounded-xl p-3">
           Only {data.assessed_students} student(s) have checked in. The band breakdown appears once at least {data.k_anonymity_threshold ?? 5} have, so no one can be identified.

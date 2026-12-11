@@ -5,8 +5,12 @@ import {
   FolderGit2, Award, CheckCircle2, Star, Layers, PieChart 
 } from 'lucide-react';
 import api from '../services/api';
+import { useRefreshStudentData } from '../lib/queries';
+import { ErrorNotice } from './ui/Status';
 
 export default function RoadmapView({ wbiBand, user }) {
+  const refreshStudentData = useRefreshStudentData();
+  const [loadError, setLoadError] = useState(null);
   const [skillInput, setSkillInput] = useState(user?.targetRole || 'Python Developer');
   const [level, setLevel] = useState('beginner');
   const [weeks, setWeeks] = useState(8);
@@ -23,15 +27,16 @@ export default function RoadmapView({ wbiBand, user }) {
   const fetchUserRoadmaps = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/roadmaps');
+      const res = await api.get('/roadmaps', { silent: true });
+      setLoadError(null);
       if (res.data && res.data.length > 0) {
         setRoadmap(res.data[res.data.length - 1]);
       } else {
         handleGenerateRoadmap();
       }
     } catch (err) {
-      console.error('Error fetching roadmaps:', err);
-      handleGenerateRoadmap();
+      // Show the error; do NOT generate a new roadmap (that made duplicates on every network blip).
+      setLoadError(err);
     } finally {
       setLoading(false);
     }
@@ -49,6 +54,7 @@ export default function RoadmapView({ wbiBand, user }) {
       });
       setRoadmap(res.data);
       setActiveTopicResources(null);
+      refreshStudentData();
     } catch (err) {
       console.error('Roadmap generator error:', err);
     } finally {
@@ -71,6 +77,7 @@ export default function RoadmapView({ wbiBand, user }) {
         status: newStatus
       });
       setRoadmap(res.data.roadmap);
+      refreshStudentData();
     } catch (err) {
       console.error('Failed to sync topic status:', err);
     }
@@ -83,6 +90,7 @@ export default function RoadmapView({ wbiBand, user }) {
         project_id: projectId
       });
       setRoadmap(res.data.roadmap);
+      refreshStudentData();
     } catch (err) {
       console.error('Failed to select project:', err);
     }
@@ -111,6 +119,7 @@ export default function RoadmapView({ wbiBand, user }) {
         wbi_band: 'Amber'
       });
       setRoadmap(res.data);
+      refreshStudentData();
     } catch (err) {
       console.error('Adapt planner error:', err);
     } finally {
@@ -141,7 +150,8 @@ export default function RoadmapView({ wbiBand, user }) {
 
   return (
     <div className="space-y-6">
-      
+      {loadError && <ErrorNotice error={loadError} onRetry={fetchUserRoadmaps} title="Could not load your saved roadmaps" />}
+
       {/* Header & Skill Input */}
       <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-lg space-y-4">
         <div className="flex items-center space-x-2">
