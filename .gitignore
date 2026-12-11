@@ -17,3 +17,4 @@ Thumbs.db
 
 # Build output (run npm run build)
 apps/web/dist/
+.cache/
