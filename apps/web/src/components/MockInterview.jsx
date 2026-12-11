@@ -4,7 +4,7 @@ import {
   RefreshCw, Sparkles, AlertCircle, FileText, Briefcase, Play, 
   Clock, ShieldAlert, ChevronRight, BarChart2, Volume2, VolumeX,
   UserCheck, ArrowRight, CornerDownRight
-} from 'lucide-react';
+, Github} from 'lucide-react';
 import api from '../services/api';
 
 const SAMPLE_JD_PRESETS = {
@@ -86,6 +86,14 @@ export default function MockInterview({ user }) {
   const [isInterviewerSpeaking, setIsInterviewerSpeaking] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
   const [answersHistory, setAnswersHistory] = useState([]);
+  const [transcribing, setTranscribing] = useState(false);
+  const [followUpsUsed, setFollowUpsUsed] = useState(0);
+  const [repoUrl, setRepoUrl] = useState('');
+  const [repoInfo, setRepoInfo] = useState(null);
+  const answerStartRef = useRef(Date.now());
+  const audioSecondsRef = useRef(0);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
   
   // Media Refs
   const videoRef = useRef(null);
@@ -164,17 +172,42 @@ export default function MockInterview({ user }) {
         role,
         resume_text: resumeText,
         target_jd: jobDescription
-      });
+      }, { timeout: 70000 });
 
       if (res.data) {
         setAnalysis(res.data.analysis);
         setQuestions(res.data.questions || []);
         setCurrentQIndex(0);
+        setFollowUpsUsed(0);
+        setRepoInfo(null);
         setStep('calibration');
       }
-    } catch (err) {
-      console.error('Error generating interview flow:', err);
-      alert('Failed to analyze resume & JD. Ensure backend service is running.');
+    } catch {
+      /* message shown by the app */
+    } finally {
+      setEvaluating(false);
+    }
+  };
+
+  // 1b. Interview on the student's own GitHub project
+  const handleRepoInterview = async () => {
+    if (!repoUrl.trim()) return;
+    setEvaluating(true);
+    try {
+      const res = await api.post('/repo/analyze', { repo_url: repoUrl.trim() }, { timeout: 70000 });
+      setRepoInfo(res.data);
+      setRole(`Project interview: ${res.data.repo_name}`);
+      setAnalysis({
+        match_percentage: '—', ats_compatibility: `${res.data.files_seen} files read from GitHub`,
+        matched_skills: res.data.languages || [], missing_skills: [],
+        project_highlights: [res.data.summary || res.data.repo_name],
+      });
+      setQuestions(res.data.questions || []);
+      setCurrentQIndex(0);
+      setFollowUpsUsed(0);
+      setStep('calibration');
+    } catch {
+      /* message shown by the app */
     } finally {
       setEvaluating(false);
     }
@@ -237,6 +270,8 @@ export default function MockInterview({ user }) {
     setStep('live');
     setTimeLeftSec(1800); // 30 minutes
     setIsTimerRunning(true);
+    answerStartRef.current = Date.now();
+    audioSecondsRef.current = 0;
     // Speak first question
     if (questions.length > 0) {
       speakQuestion(questions[0].question);
@@ -264,43 +299,78 @@ export default function MockInterview({ user }) {
     }
   };
 
-  // 4. Live Speech-to-Text for Candidate
-  const toggleSpeechRecognition = () => {
-    if (isRecordingSpeech) {
-      if (speechRecognitionRef.current) {
-        speechRecognitionRef.current.stop();
-      }
-      setIsRecordingSpeech(false);
+  // 4. Spoken answers: record -> Groq Whisper speech-to-text. If recording is not possible,
+  //    fall back to the browser's own speech recognition; typing always works.
+  const browserRecognition = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      alert('Voice input is not supported in this browser. Please type your answer.');
       return;
     }
-
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      alert('Speech recognition is not supported in this browser. Please type your response directly into the terminal.');
-      return;
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = new SpeechRecognition();
+    const recognition = new SR();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
-
+    recognition.lang = 'en-IN';
+    const before = answerText ? `${answerText.trim()} ` : '';
     recognition.onstart = () => setIsRecordingSpeech(true);
     recognition.onresult = (event) => {
-      let fullTranscript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        fullTranscript += event.results[i][0].transcript + ' ';
-      }
-      setAnswerText(fullTranscript);
+      let t = '';
+      for (let i = 0; i < event.results.length; i++) t += event.results[i][0].transcript + ' ';
+      setAnswerText(before + t);
     };
-    recognition.onerror = (e) => {
-      console.warn('Speech recognition error:', e);
-      setIsRecordingSpeech(false);
-    };
+    recognition.onerror = () => setIsRecordingSpeech(false);
     recognition.onend = () => setIsRecordingSpeech(false);
-
     speechRecognitionRef.current = recognition;
     recognition.start();
+  };
+
+  const uploadRecording = async (blob, seconds) => {
+    setTranscribing(true);
+    try {
+      const res = await api.post('/interview/transcribe', blob, {
+        headers: { 'Content-Type': blob.type.split(';')[0] || 'audio/webm' },
+        timeout: 90000,
+      });
+      audioSecondsRef.current += res.data.duration_sec || seconds;
+      setAnswerText((prev) => [prev.trim(), res.data.text].filter(Boolean).join(' '));
+    } catch {
+      /* message shown by the app; the student can type instead */
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
+  const toggleSpeechRecognition = async () => {
+    if (isRecordingSpeech) {
+      if (recorderRef.current) recorderRef.current.stop();
+      else if (speechRecognitionRef.current) speechRecognitionRef.current.stop();
+      setIsRecordingSpeech(false);
+      return;
+    }
+    if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) {
+      browserRecognition();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ['audio/webm', 'audio/ogg', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const startedAt = Date.now();
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        recorderRef.current = null;
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || type || 'audio/webm' });
+        if (blob.size) uploadRecording(blob, (Date.now() - startedAt) / 1000);
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setIsRecordingSpeech(true);
+    } catch {
+      // No microphone permission: try the browser's recogniser (it asks again) or let them type.
+      browserRecognition();
+    }
   };
 
   // 5. Submit Question Response for Live Evaluation
@@ -310,8 +380,9 @@ export default function MockInterview({ user }) {
       return;
     }
 
-    if (isRecordingSpeech && speechRecognitionRef.current) {
-      speechRecognitionRef.current.stop();
+    if (isRecordingSpeech) {
+      if (recorderRef.current) recorderRef.current.stop();
+      if (speechRecognitionRef.current) speechRecognitionRef.current.stop();
       setIsRecordingSpeech(false);
     }
     stopSpeaking();
@@ -320,13 +391,19 @@ export default function MockInterview({ user }) {
     setEvaluating(true);
 
     try {
+      // Real answer time: the recording length if they spoke, else time since the question appeared.
+      const elapsed = Math.round((Date.now() - answerStartRef.current) / 1000);
+      const durationSec = Math.max(5, Math.min(3600, Math.round(audioSecondsRef.current) || elapsed));
       const res = await api.post('/interview/evaluate', {
         question: currentQ.question,
         answer_text: answerText,
-        duration_sec: 45,
+        duration_sec: durationSec,
         role: role,
-        target_jd: jobDescription
-      });
+        target_jd: jobDescription,
+        ideal_points: currentQ.ideal_points || [],
+        round: currentQ.round,
+        spoken: audioSecondsRef.current > 0
+      }, { timeout: 70000 });
 
       const evaluatedItem = {
         questionNumber: currentQIndex + 1,
@@ -339,20 +416,32 @@ export default function MockInterview({ user }) {
       const updatedHistory = [...answersHistory, evaluatedItem];
       setAnswersHistory(updatedHistory);
       setAnswerText('');
+      answerStartRef.current = Date.now();
+      audioSecondsRef.current = 0;
 
-      if (currentQIndex + 1 < questions.length) {
+      // Like a real interviewer: sometimes ask a follow-up (at most 2 per interview).
+      let queue = questions;
+      const followUp = res.data.follow_up_question;
+      if (followUp && !currentQ.isFollowUp && followUpsUsed < 2) {
+        queue = [...questions.slice(0, currentQIndex + 1),
+          { id: `f${currentQIndex}`, round: 'Follow-up', question: followUp, ideal_points: [], isFollowUp: true },
+          ...questions.slice(currentQIndex + 1)];
+        setQuestions(queue);
+        setFollowUpsUsed(followUpsUsed + 1);
+      }
+
+      if (currentQIndex + 1 < queue.length) {
         const nextIdx = currentQIndex + 1;
         setCurrentQIndex(nextIdx);
         // Automatically speak next question
         setTimeout(() => {
-          speakQuestion(questions[nextIdx].question);
+          speakQuestion(queue[nextIdx].question);
         }, 800);
       } else {
         finishInterview(updatedHistory);
       }
-    } catch (err) {
-      console.error('Error evaluating response:', err);
-      alert('Evaluation failed. Please try submitting again.');
+    } catch {
+      /* message shown by the app; the answer stays in the box so they can retry */
     } finally {
       setEvaluating(false);
     }
@@ -370,9 +459,9 @@ export default function MockInterview({ user }) {
 
   // Calculate final interview grade
   const calculateFinalScore = () => {
-    if (answersHistory.length === 0) return 75;
-    const total = answersHistory.reduce((acc, curr) => acc + (curr.evaluation?.overall_score || 70), 0);
-    return Math.round(total / answersHistory.length);
+    const scored = answersHistory.filter((a) => typeof a.evaluation?.overall_score === 'number');
+    if (scored.length === 0) return null;
+    return Math.round(scored.reduce((acc, a) => acc + a.evaluation.overall_score, 0) / scored.length);
   };
 
   return (
@@ -479,6 +568,34 @@ export default function MockInterview({ user }) {
                 </>
               )}
             </button>
+          </div>
+
+          {/* Interview about the student's own GitHub project */}
+          <div className="bg-slate-800 border border-indigo-500/30 rounded-2xl p-6 shadow-xl space-y-3">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2"><Github className="h-4 w-4 text-indigo-300" /> Or: interview me on my GitHub project</h3>
+            <p className="text-xs text-slate-400">
+              Paste a public repository. The AI reads its README, languages and file list, and asks the questions a senior
+              engineer would ask about <em>your</em> code: architecture, key files, decisions, testing and scaling.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <label htmlFor="repo-url" className="sr-only">GitHub repository link</label>
+              <input
+                id="repo-url"
+                type="url"
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                placeholder="https://github.com/your-name/your-project"
+                className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-400"
+              />
+              <button
+                onClick={handleRepoInterview}
+                disabled={evaluating || !repoUrl.trim()}
+                className="bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold px-5 py-2.5 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {evaluating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                Read my repository
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -822,7 +939,7 @@ export default function MockInterview({ user }) {
                     ) : (
                       <>
                         <Mic className="h-3.5 w-3.5" />
-                        <span>Speak Into Mic (Speech-to-Text)</span>
+                        <span>{transcribing ? 'Turning speech into text…' : 'Record answer (speech-to-text)'}</span>
                       </>
                     )}
                   </button>
@@ -846,7 +963,7 @@ export default function MockInterview({ user }) {
                 {evaluating ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>Analyzing Answer via RAG Knowledge Grounding...</span>
+                    <span>Checking your answer…</span>
                   </>
                 ) : (
                   <>
@@ -886,7 +1003,7 @@ export default function MockInterview({ user }) {
               <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 flex items-center space-x-4 shadow-lg">
                 <div className="text-center">
                   <span className="text-3xl font-extrabold text-emerald-400 block font-mono">
-                    {calculateFinalScore()} / 100
+                    {calculateFinalScore() ?? '—'} / 100
                   </span>
                   <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider">
                     Overall Readiness
@@ -899,7 +1016,7 @@ export default function MockInterview({ user }) {
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-white flex items-center space-x-2">
                 <BarChart2 className="h-4 w-4 text-sky-400" />
-                <span>Round-by-Round Breakdown & RAG Feedback:</span>
+                <span>Feedback for each question:</span>
               </h3>
 
               {answersHistory.map((item, idx) => (
@@ -909,7 +1026,7 @@ export default function MockInterview({ user }) {
                       Round {item.questionNumber}: {item.round}
                     </span>
                     <span className="bg-slate-800 text-emerald-400 px-2.5 py-1 rounded-lg font-mono font-bold border border-slate-700">
-                      Score: {item.evaluation?.overall_score || 80}/100
+                      Score: {item.evaluation?.overall_score ?? '—'}/100
                     </span>
                   </div>
 
@@ -934,12 +1051,36 @@ export default function MockInterview({ user }) {
                     </div>
                   )}
 
+                  {item.evaluation?.strengths?.length > 0 && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-emerald-400 font-bold uppercase block">What went well:</span>
+                      <ul className="list-disc list-inside space-y-1 text-slate-300">
+                        {item.evaluation.strengths.map((t, i) => <li key={i}>{t}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {item.evaluation?.scores && item.evaluation.graded_by === 'ai' && (
+                    <div className="flex flex-wrap gap-2 text-[11px]">
+                      {[['technical_accuracy', 'Correctness'], ['depth', 'Depth'], ['structure', 'Structure'], ['communication', 'Communication']].map(([k, l]) => (
+                        <span key={k} className="bg-slate-800 border border-slate-700 rounded-lg px-2 py-0.5 text-slate-200">{l}: {item.evaluation.scores[k]}/5</span>
+                      ))}
+                    </div>
+                  )}
+                  {item.evaluation?.ideal_sample_answer && (
+                    <details className="text-slate-300">
+                      <summary className="text-[10px] text-sky-400 font-bold uppercase cursor-pointer">A strong answer would be</summary>
+                      <p className="mt-1 leading-relaxed">{item.evaluation.ideal_sample_answer}</p>
+                    </details>
+                  )}
+                  {item.evaluation?.graded_by === 'rules' && (
+                    <p className="text-[10px] text-slate-500">Scored with simple rules (AI judging was not available): it checks length, structure words and pace, not correctness.</p>
+                  )}
                   {/* Speech Metrics */}
                   {item.evaluation?.speech_analytics && (
                     <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-[11px]">
                       <div>
                         <span className="text-slate-500">Pace:</span>{' '}
-                        <span className="text-slate-300 font-bold">{item.evaluation.speech_analytics.words_per_minute} WPM</span>
+                        <span className="text-slate-300 font-bold">{item.evaluation.speech_analytics.words_per_minute != null ? `${item.evaluation.speech_analytics.words_per_minute} WPM` : 'typed'}</span>
                       </div>
                       <div>
                         <span className="text-slate-500">Filler Words:</span>{' '}

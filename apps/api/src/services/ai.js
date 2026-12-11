@@ -23,6 +23,19 @@ export async function callAi(path, body, label = 'AI service', { timeout } = {})
   }
 }
 
+/** Send raw audio to the AI service; its 4xx/5xx messages are passed on. */
+export async function forwardAudio(path, buffer, contentType) {
+  try {
+    const res = await client.post(path, buffer, { headers: { 'Content-Type': contentType }, timeout: 90000, maxBodyLength: 11 * 1024 * 1024 });
+    return res.data;
+  } catch (err) {
+    const status = err.response?.status;
+    const detail = err.response?.data?.detail;
+    if (status && typeof detail === 'string') throw new HttpError(status === 503 || status >= 500 ? 502 : status, detail);
+    throw new HttpError(502, 'Speech-to-text is not available right now. Please type your answer.');
+  }
+}
+
 /** Same as callAi but returns `fallback` instead of throwing (for dashboard cards). */
 export async function callAiOr(path, body, fallback) {
   try {
