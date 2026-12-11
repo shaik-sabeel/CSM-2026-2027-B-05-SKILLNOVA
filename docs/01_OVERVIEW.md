@@ -1,4 +1,6 @@
-﻿# CourseConnect AI Platform — Complete Project Documentation
+> **Note (December 2026):** parts of this document describe the original design. Some items were never built as written (for example XGBoost/SHAP, DistilRoBERTa, PHQ-9/GAD-7 on screen, an LLM judge on by default, "100%" benchmarks). The **current** implementation is described in the README, and the **measured** results are in `ml/evaluation_results.md`.
+
+# CourseConnect AI Platform — Complete Project Documentation
 
 ## Project Identity
 

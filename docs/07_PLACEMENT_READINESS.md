@@ -1,4 +1,6 @@
-﻿# Feature: Placement Readiness Score and Dashboard
+> **Note (December 2026):** parts of this document describe the original design. Some items were never built as written (for example XGBoost/SHAP, DistilRoBERTa, PHQ-9/GAD-7 on screen, an LLM judge on by default, "100%" benchmarks). The **current** implementation is described in the README, and the **measured** results are in `ml/evaluation_results.md`.
+
+# Feature: Placement Readiness Score and Dashboard
 
 ## Overview
 ML-powered career placement readiness predictor computing a score (0-100) from 5 academic dimensions using an XGBoost surrogate model with SHAP explainability.

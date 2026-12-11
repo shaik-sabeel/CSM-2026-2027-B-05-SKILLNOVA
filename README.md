@@ -21,42 +21,41 @@
 ## Platform Features
 
 ### EdTech Core
-| Feature | Technology |
+| Feature | How it works today |
 |---|---|
-| Skill Roadmap Engine | Pydantic-validated generative planner (any skill domain) |
-| RAG AI Tutor | TF-IDF + cosine similarity on 30-domain knowledge corpus |
-| AI Mock Interview | Web Speech API + STAR rubric + filler word detection |
-| ATS Resume Analyzer | Keyword extraction + skill-gap + bullet rewrite engine |
-| Adaptive Quizzes | Dynamic difficulty MCQ generator with mastery tracking |
-| Deep Focus Mode | Canvas CV head-pose + Web Audio API talking detection |
-| Placement Readiness Score | XGBoost surrogate with SHAP feature importance |
+| Skill Roadmap Engine | Template of 4 phases / 7 topics filled for the chosen skill, Pydantic-checked; wellbeing band lightens the load (LLM-written roadmaps are planned in Stage D) |
+| AI Tutor (RAG) | 26 Markdown notes → hybrid search (BGE-small embeddings + TF-IDF) → Groq LLM answers **only from the found notes** with [n] citations; says when something is not in the notes |
+| AI Mock Interview | Web Speech API + STAR keywords + filler words + words-per-minute (answer correctness: Stage D) |
+| ATS Resume Analyzer | Keyword extraction against 30 common skills + JD match |
+| Adaptive Quizzes | Small question bank with shuffled options (large bank + spaced repetition: Stage D) |
+| Deep Focus Mode | Pomodoro timer with webcam / microphone distraction checks in the browser |
+| Placement Readiness Score | Explainable weighted score (skills 35%, interview 25%, resume 15%, consistency 15%, project 10%); wellbeing is deliberately excluded |
 
 ### HealthTech Core
-| Feature | Technology |
+| Feature | How it works today |
 |---|---|
-| Mental Health Assessment | PSS-10 + PHQ-9 + GAD-7 clinical questionnaires (6 MCQ) |
-| Composite Wellbeing Index | Multi-signal composite scoring (WBI 0-100) |
-| Daily Mood + Journal | NLP stress classifier (DistilRoBERTa) on journal entries |
-| EWMA Burnout Predictor | Exponentially Weighted Moving Average on mood history |
-| Crisis Safety Ensemble | 3-layer: Rule keywords + HF classifier + LLM safety judge |
-| Mental Guru AI Chat | Domain-specific RAG counsellor with crisis awareness |
-| Counsellor Dashboard | k-anonymity compliant cohort analytics (k>=5) |
+| Stress Assessment | 6-question student stress check (0–24 points) |
+| Composite Wellbeing Index | 0–100 from the answers, mood and journal; only the signals the student gave are counted |
+| Daily Mood + Journal | Local **RoBERTa GoEmotions** model (ONNX, runs on our server; text is not sent out) |
+| EWMA Burnout Predictor | Exponentially weighted moving average of mood + sleep deficit |
+| Crisis Safety Check | Layer 1: phrases + pattern families with negation guards; layer 2: local emotion model; layer 3 (optional, off by default): Groq LLM judge. Any hit shows 24/7 helplines and, with consent, alerts the counsellor |
+| Mental Guru Chat | Rule-based supportive replies with the crisis check first (LLM version: Stage E) |
+| Counsellor Dashboard | Real counts, band breakdown only from 5+ students (k-anonymity), named alerts only with the student's consent |
 
 ---
 
 ## Technical Architecture
 
 ```
-React 18 + Vite + React Router (Port 3000)
-     |  JWT REST API
-Node.js Express Gateway (Port 5000) ── PostgreSQL (Prisma)
-     |  Internal HTTP
-Python FastAPI AI Microservice (Port 8000)
-     |
-     +-- Hugging Face Transformers (NLP)
-     +-- Scikit-Learn (TF-IDF, cosine sim)
-     +-- Custom XGBoost surrogate (readiness)
-     +-- EWMA signal processing (burnout)
+React 18 + Vite + React Router + TanStack Query      (web, port 3000 / nginx in Docker)
+     |  REST, httpOnly session cookie
+Node.js Express API (port 5000)  ──  PostgreSQL 16 (Prisma)
+     |  internal HTTP (not public)
+Python FastAPI AI service (port 8000)
+     +-- Groq LLM (gpt-oss-120b / 20b) via one helper with fallbacks
+     +-- fastembed BGE-small embeddings + scikit-learn TF-IDF (tutor search)
+     +-- onnxruntime RoBERTa GoEmotions (journal emotions, local)
+     +-- rules + EWMA + weighted scores (crisis, burnout, readiness)
 ```
 
 ---
@@ -136,15 +135,21 @@ Each feature has dedicated documentation in `/docs/`:
 
 ---
 
-## Empirical Benchmarks
+## Measured Results
 
-| Component | Result |
-|---|---|
-| Stress NLP Classifier Accuracy | 100% |
-| Crisis Safety Recall (0 missed) | 100% |
-| RAG Corpus Domains | 30+ |
-| Roadmap Schema Validation | 100% Pydantic pass |
-| Dashboard Data | 100% Dynamic (zero hardcoded values) |
+Measured with `ml/evaluate_models.py` on labelled test sets in `apps/ai/eval/` (full report: `ml/evaluation_results.md`).
+The sentences were written and labelled by the team: they are **not** clinical data or real student messages, so these numbers compare methods; they do not guarantee real-world performance.
+
+| What | Method | Result |
+|---|---|---|
+| Crisis detection, **held-out** set (80 sentences, never used for tuning) | Rules (phrases + patterns) | **85% recall**, 97% precision (6 missed, 1 false alarm) |
+| | Rules + Groq LLM judge (`SAFETY_LLM_JUDGE=all`) | **98% recall**, 98% precision (1 missed, 1 false alarm) |
+| Stress in journal entries (120 sentences) | Old keyword counting | 20% recall |
+| | Local RoBERTa GoEmotions model | **88% recall**, 100% precision |
+| AI Tutor finds the right note (44 questions) | Keywords only | 95% first, 98% in top 3 |
+| | Embeddings + keywords | 98% first, **100% in top 3**; 10/10 off-topic questions rejected (thresholds tuned on this set) |
+
+Earlier versions of this README claimed "100%" accuracy and recall. Those numbers came from 4 test sentences and are withdrawn.
 
 ---
 
@@ -154,10 +159,13 @@ Each feature has dedicated documentation in `/docs/`:
 First platform to create a bidirectional closed loop: mental health telemetry adapts academic study loads while career scoring remains ethically independent.
 
 **Q: How does RAG work?**
-TF-IDF vectorization on curated 30-domain corpus, cosine similarity retrieval of top-3 chunks, structured response with source citations.
+The tutor's notes are Markdown files split into sections. A question is matched two ways, by meaning (BGE-small embeddings) and by words (TF-IDF), and the rankings are merged (Reciprocal Rank Fusion). The top sections go to the LLM with the rule "answer only from these notes and cite them as [n]". If no section is relevant, the tutor says the topic is not in the notes.
 
 **Q: Why exclude wellbeing from readiness score?**
 Penalizing anxious students twice (stress + lower career score) violates ethical AI principles. Wellbeing is a parallel sustainability metric.
 
 **Q: How does the crisis safety work?**
-3-layer voting ensemble: keyword rules + DistilRoBERTa + contextual validator. Any positive triggers immediate helpline display (Tele-MANAS 14416).
+Layer 1: phrases and pattern families (plans, means, goodbyes, "never wake up"), with guards for negation ("I would never hurt myself") and topics ("suicide prevention project"). Layer 2: a local emotion model (its score alone never raises an alarm, because sadness is not suicide risk). Layer 3 (optional): an LLM judge. Any hit shows 24/7 helplines (Tele-MANAS 14416) and, if the student agreed, alerts the counsellor. On our held-out set, the rules alone catch 85%; rules + LLM judge catch 98%.
+
+**Q: Why is the LLM judge off by default?**
+It sends journal text to an outside AI provider. That is sensitive health data, so it must be a clear, informed choice (consent page and college approval) before it is switched on.

@@ -1,4 +1,6 @@
-﻿# Feature: Mental Health & Wellbeing Hub
+> **Note (December 2026):** parts of this document describe the original design. Some items were never built as written (for example XGBoost/SHAP, DistilRoBERTa, PHQ-9/GAD-7 on screen, an LLM judge on by default, "100%" benchmarks). The **current** implementation is described in the README, and the **measured** results are in `ml/evaluation_results.md`.
+
+# Feature: Mental Health & Wellbeing Hub
 
 ## Overview
 A comprehensive mental health sanctuary that combines clinical screening tools (PHQ-9, GAD-7, PSS-10), NLP-powered journal analysis, EWMA burnout prediction, and a 3-layer crisis safety ensemble — all presented in a calming, safe interface.
