@@ -215,24 +215,38 @@ def score_assessment_questionnaire(answers: List[int]) -> Dict[str, Any]:
         "downloadable_plan": plan_text
     }
 
+# PHQ-9 and GAD-7 are free-to-use screening questionnaires (Pfizer; no permission needed).
+# They screen for symptoms over the last 2 weeks; they do NOT diagnose. Wording
+# below therefore says "symptoms", never "you have depression".
+PHQ9_BANDS = [(4, "Minimal"), (9, "Mild"), (14, "Moderate"), (19, "Moderately severe"), (27, "Severe")]
+GAD7_BANDS = [(4, "Minimal"), (9, "Mild"), (14, "Moderate"), (21, "Severe")]
+
+
+def _band(score: int, bands) -> str:
+    return next(label for top, label in bands if score <= top)
+
+
 def score_phq9(responses: List[int]) -> Dict[str, Any]:
-    """PHQ-9 Depression Screening (0-27)."""
+    """PHQ-9 depression screening (0-27). Score >= 10 or any answer to item 9 needs a professional follow-up."""
     score = sum(responses) if responses else 0
-    if score <= 4: severity = "Minimal / Normal"
-    elif score <= 9: severity = "Mild Depression"
-    elif score <= 14: severity = "Moderate Depression"
-    elif score <= 19: severity = "Moderately Severe Depression"
-    else: severity = "Severe Depression"
-    return {"raw_score": score, "max_score": 27, "severity": severity, "norm_score": score / 27.0}
+    item9 = bool(responses and len(responses) >= 9 and responses[8] > 0)
+    level = _band(score, PHQ9_BANDS)
+    return {
+        "raw_score": score, "max_score": 27, "level": level, "severity": f"{level} depressive symptoms",
+        "norm_score": score / 27.0, "self_harm_item_positive": item9,
+        "follow_up_advised": score >= 10 or item9, "answered": bool(responses),
+    }
+
 
 def score_gad7(responses: List[int]) -> Dict[str, Any]:
-    """GAD-7 Anxiety Screening (0-21)."""
+    """GAD-7 anxiety screening (0-21). Score >= 10 needs a professional follow-up."""
     score = sum(responses) if responses else 0
-    if score <= 4: severity = "Minimal / Normal"
-    elif score <= 9: severity = "Mild Anxiety"
-    elif score <= 14: severity = "Moderate Anxiety"
-    else: severity = "Severe Anxiety"
-    return {"raw_score": score, "max_score": 21, "severity": severity, "norm_score": score / 21.0}
+    level = _band(score, GAD7_BANDS)
+    return {
+        "raw_score": score, "max_score": 21, "level": level, "severity": f"{level} anxiety symptoms",
+        "norm_score": score / 21.0, "follow_up_advised": score >= 10, "answered": bool(responses),
+    }
+
 
 def _keyword_journal(text: str) -> Dict[str, Any]:
     """Old method (fallback): count stress and positive words."""
@@ -314,7 +328,9 @@ def calculate_wellbeing_index(
     # filled with a made-up 3/21 and a missing journal with 0.20, which pulled
     # a student who chose the most stressed answer to every question (and mood 1)
     # down into Amber. The remaining weights are re-scaled to add up to 1.
-    parts = [(0.35, quest_res["stress_percentage"] / 100.0), (0.20, mood_norm)]
+    parts = [(0.20, mood_norm)]
+    if assessment_answers:
+        parts.append((0.35, quest_res["stress_percentage"] / 100.0))
     if phq9_scores:
         parts.append((0.25, phq_res["norm_score"]))
     if gad7_scores:
@@ -326,6 +342,14 @@ def calculate_wellbeing_index(
 
     # Crisis language in the journal always means Red, whatever the numbers say.
     safety_eval = check_crisis_safety_ensemble(journal_text or "", nlp_res["stress_probability"] if journal_text else 0.0)
+    # PHQ-9 item 9 ("thoughts that you would be better off dead, or of hurting yourself") answered
+    # with anything but "Not at all" is always treated as a crisis, whatever the total score.
+    if phq_res["self_harm_item_positive"] and not safety_eval["is_crisis"]:
+        helpline_eval = check_crisis_safety_ensemble("I want to die")  # reuse the same helpline reply
+        safety_eval = {**helpline_eval, "detectors_triggered": {**helpline_eval["detectors_triggered"],
+                       "rule_engine": False, "matched_phrases": [], "phq9_item9": True}}
+    elif phq_res["self_harm_item_positive"]:
+        safety_eval["detectors_triggered"]["phq9_item9"] = True
 
     if safety_eval["is_crisis"]:
         band = "Red"
@@ -346,9 +370,9 @@ def calculate_wellbeing_index(
         "recommendation": recommendation,
         "is_crisis": safety_eval["is_crisis"],
         "safety_eval": safety_eval,
-        "assessment": quest_res,
+        "assessment": quest_res if assessment_answers else None,
         "breakdown": {
-            "questionnaire": quest_res,
+            "questionnaire": quest_res if assessment_answers else None,
             "phq9": phq_res,
             "gad7": gad_res,
             "mood_rating": mood_rating,

@@ -236,8 +236,8 @@ def analyze_wellbeing(req: WellbeingReq):
     result["dashboard"] = generate_stress_dashboard(
         wbi_score=result["wbi_score"],
         band=result["band"],
-        assessment_answers=req.assessment_answers or [1, 1, 1, 1, 1, 1],
-        journal_nlp=result["breakdown"].get("journal_nlp"),
+        assessment_answers=req.assessment_answers,
+        journal_nlp=result["breakdown"].get("journal_nlp") if (req.journal_text or "").strip() else None,
     )
     return result
 

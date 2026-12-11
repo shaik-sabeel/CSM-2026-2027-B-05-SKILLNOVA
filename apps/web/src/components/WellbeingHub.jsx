@@ -12,6 +12,8 @@ import {
   CartesianGrid, PieChart, Pie, Cell, Legend
 } from 'recharts';
 import api from '../services/api';
+import ClinicalScreening from './wellbeing/ClinicalScreening';
+import WellbeingHistory from './wellbeing/WellbeingHistory';
 
 /* ──────────────────────────────────────────────
    COLOR & STATUS CONSTANTS
@@ -689,6 +691,8 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
         <div className="flex flex-wrap gap-2 pt-4 border-t border-teal-600/20 text-xs font-semibold">
           {[
             { id: 'assessment', icon: <Compass className="h-4 w-4" />, label: '📋 Stress Assessment (6 MCQs)' },
+            { id: 'clinical',   icon: <Compass className="h-4 w-4" />, label: '🩺 PHQ-9 & GAD-7' },
+            { id: 'history',    icon: <BarChart2 className="h-4 w-4" />, label: '📈 My History' },
             { id: 'dashboard',  icon: <BarChart2 className="h-4 w-4" />, label: '📊 Python Stress Dashboard' },
             { id: 'guru',       icon: <Brain className="h-4 w-4" />,   label: '🧘 Mental Guru AI Counselor' },
             { id: 'media',      icon: <Youtube className="h-4 w-4 text-red-400" />, label: '🎬 Daily Relief & Media' },
@@ -1360,6 +1364,16 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
       {/* ══════════════════════════════════════════════════════════
           TAB 5: PRIVATE SELF-JOURNAL & NLP EMOTION ANALYTICS
       ══════════════════════════════════════════════════════════ */}
+      {tab === 'clinical' && (
+        <ClinicalScreening
+          mood={mood}
+          onResult={(r) => { setWbiScore(r.wbi_score); setWbiBand(r.band); }}
+          onCrisis={setCrisisModal}
+        />
+      )}
+
+      {tab === 'history' && <WellbeingHistory saving={user?.consent?.wellbeing !== false} />}
+
       {tab === 'journal' && (
         <div className="space-y-6">
           <div className="bg-slate-800/90 border border-teal-500/30 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
