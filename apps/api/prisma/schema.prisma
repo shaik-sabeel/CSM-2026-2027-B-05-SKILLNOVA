@@ -63,6 +63,8 @@ model User {
   codingRuns CodingSubmission[]
   resumeProfile ResumeProfile?
   applications  JobApplication[]
+  alerts        Alert[]      @relation("StudentAlerts")
+  alertNotes    AlertNote[]
 }
 
 enum AuthTokenType {
@@ -249,4 +251,54 @@ model JobApplication {
 
   @@index([userId, status])
   @@index([userId, deadline])
+}
+
+enum AlertStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  RESOLVED
+}
+
+// Crisis alert for the counsellor (only for students who agreed to share their name).
+model Alert {
+  id          String      @id @default(uuid())
+  studentId   String
+  student     User        @relation("StudentAlerts", fields: [studentId], references: [id], onDelete: Cascade)
+  source      String // journal | phq9 | guru | assessment
+  band        String?
+  status      AlertStatus @default(NEW)
+  signals     Int         @default(1) // crisis signals merged into this alert
+  lastSignalAt DateTime   @default(now())
+  followUpAt  DateTime?
+  resolvedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  notes       AlertNote[]
+
+  @@index([status, createdAt])
+  @@index([studentId, status])
+}
+
+// Counsellor notes and the change history of an alert (never journal text).
+model AlertNote {
+  id        String   @id @default(uuid())
+  alertId   String
+  alert     Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  kind      String   @default("note") // note | status | signal | follow_up
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([alertId, createdAt])
+}
+
+// Crisis signals from students who did NOT agree to share: counted, never named.
+model AnonymousSignal {
+  id        String   @id @default(uuid())
+  source    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

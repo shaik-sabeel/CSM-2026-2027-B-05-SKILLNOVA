@@ -5,6 +5,7 @@ import { ah } from '../lib/http.js';
 import { validate } from '../middleware/validate.js';
 import { callAi } from '../services/ai.js';
 import { presentCheckIn } from '../lib/present.js';
+import { crisisSource, recordCrisis } from '../services/alerts.js';
 
 const score = z.number().int().min(0).max(4);
 
@@ -33,6 +34,9 @@ async function analyseAndSave(user, body) {
   }, 'Wellbeing analyser');
 
   const safetyEval = analysis.safety_eval || { is_crisis: !!analysis.is_crisis };
+  // Crisis -> counsellor alert (if the student agreed) or an anonymous count. This does not
+  // depend on "save my check-ins": sharing with the counsellor is a separate choice.
+  if (safetyEval.is_crisis) await recordCrisis(user, { source: crisisSource(analysis), band: analysis.band });
   // The student turned off "save my wellbeing check-ins": show the result, keep nothing.
   if (!user.consentWellbeing) return { analysis: { ...analysis, saved: false }, row: null };
   const row = await prisma.checkIn.create({
@@ -76,7 +80,9 @@ router.get('/checkins', ah(async (req, res) => {
 }));
 
 router.post('/mental-guru/chat', validate(guruSchema), ah(async (req, res) => {
-  res.json(await callAi('/ai/mental-guru/chat', req.body, 'Mental Guru'));
+  const reply = await callAi('/ai/mental-guru/chat', req.body, 'Mental Guru', { timeout: 60000 });
+  if (reply.is_crisis) await recordCrisis(req.user, { source: 'guru', band: 'Red' });
+  res.json(reply);
 }));
 
 export default router;
