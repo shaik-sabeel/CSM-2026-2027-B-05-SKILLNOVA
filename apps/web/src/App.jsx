@@ -11,6 +11,7 @@ import FocusModeDojo from './components/FocusModeDojo';
 import ResumeAnalyzer from './components/ResumeAnalyzer';
 import Quizzes from './components/Quizzes';
 import CodingPractice from './components/CodingPractice';
+import JobTracker from './components/JobTracker';
 import WellbeingHub from './components/WellbeingHub';
 import CounsellorDashboard from './components/CounsellorDashboard';
 import AuthModal from './components/AuthModal';
@@ -32,6 +33,7 @@ const FEATURE_LABELS = {
   resume: 'AI Resume & ATS Analyzer',
   quizzes: 'Adaptive Technical Quizzes',
   practice: 'Coding Practice',
+  applications: 'Job & Internship Tracker',
   wellbeing: 'Mental Wellbeing Sanctuary',
   counsellor: 'Counsellor View',
   settings: 'Settings & Privacy',
@@ -174,6 +176,7 @@ export default function App() {
             <Route path={TAB_PATHS.resume} element={guard('resume', <ResumeAnalyzer user={user} />)} />
             <Route path={TAB_PATHS.quizzes} element={guard('quizzes', <Quizzes user={user} />)} />
             <Route path={TAB_PATHS.practice} element={guard('practice', <CodingPractice />)} />
+            <Route path={TAB_PATHS.applications} element={guard('applications', <JobTracker />)} />
             <Route
               path={TAB_PATHS.wellbeing}
               element={guard('wellbeing', (

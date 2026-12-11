@@ -62,6 +62,7 @@ model User {
   reviews    TopicReview[]
   codingRuns CodingSubmission[]
   resumeProfile ResumeProfile?
+  applications  JobApplication[]
 }
 
 enum AuthTokenType {
@@ -217,4 +218,35 @@ model ResumeProfile {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   data      Json
   updatedAt DateTime @updatedAt
+}
+
+enum ApplicationStatus {
+  WISHLIST
+  APPLIED
+  TEST
+  INTERVIEW
+  OFFER
+  REJECTED
+}
+
+// Job / internship tracker (each student sees only their own).
+model JobApplication {
+  id        String            @id @default(uuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   String
+  role      String
+  kind      String            @default("job") // job | internship
+  status    ApplicationStatus @default(WISHLIST)
+  link      String?
+  location  String?
+  stipend   String? // salary / stipend as the student wrote it
+  deadline  DateTime?
+  appliedAt DateTime?
+  notes     String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([userId, status])
+  @@index([userId, deadline])
 }
