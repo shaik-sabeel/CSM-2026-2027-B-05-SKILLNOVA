@@ -65,7 +65,7 @@ router.post('/', validate(createSchema), ah(async (req, res) => {
     total_weeks: b.total_weeks,
     hours_per_week: b.hours_per_week,
     wellbeing_band: b.wellbeing_band && b.wellbeing_band !== 'Unassessed' ? b.wellbeing_band : 'Green',
-  }, 'Roadmap generator');
+  }, 'Roadmap generator', { timeout: 90000 }); // AI planning can take ~30 s
   const row = await prisma.roadmap.create({
     data: { userId: req.user.id, skill: data.skill || b.skill, level: b.level, data: withProgress(data) },
   });

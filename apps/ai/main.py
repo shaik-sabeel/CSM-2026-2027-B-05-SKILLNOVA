@@ -14,7 +14,7 @@ if CURRENT_DIR not in sys.path:
 from dotenv import load_dotenv
 load_dotenv(os.path.join(CURRENT_DIR, ".env"))
 
-from models.roadmap_generator import generate_fallback_roadmap
+from models.roadmap_generator import generate_roadmap, NotASkill
 from models.resource_engine import resolve_resources_for_queries
 from models.rag_tutor import generate_tutor_response
 from models.resume_analyzer import analyze_resume
@@ -163,10 +163,12 @@ def read_root():
 @app.post("/ai/roadmap")
 def create_roadmap(req: RoadmapReq):
     try:
-        raw_roadmap = generate_fallback_roadmap(req.skill, req.level, req.total_weeks, req.hours_per_week)
+        raw_roadmap = generate_roadmap(req.skill, req.level, req.total_weeks, req.hours_per_week)
         if req.wellbeing_band and req.wellbeing_band != "Green":
             return adapt_roadmap_for_wellbeing(raw_roadmap, 50.0, req.wellbeing_band)
         return raw_roadmap
+    except NotASkill as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
