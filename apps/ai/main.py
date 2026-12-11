@@ -1,7 +1,7 @@
 import os
 import sys
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
@@ -14,20 +14,17 @@ if CURRENT_DIR not in sys.path:
 from dotenv import load_dotenv
 load_dotenv(os.path.join(CURRENT_DIR, ".env"))
 
-from models.roadmap_generator import generate_fallback_roadmap
+from models.roadmap_generator import generate_roadmap, NotASkill
 from models.resource_engine import resolve_resources_for_queries
 from models.rag_tutor import generate_tutor_response
-from models.resume_analyzer import analyze_resume
-from models.interview_engine import (
-    generate_tailored_interview_flow, 
-    evaluate_interview_response_rag, 
-    analyze_resume_and_jd
-)
+from models.resume_analyzer import analyze_resume, pdf_to_text, PdfError
+from models.interview_engine import ai_interview_flow, ai_evaluate_answer
+from models.transcribe import transcribe, TranscribeError
 from models.wellbeing_analyzer import calculate_wellbeing_index, STRESS_ASSESSMENT_QUESTIONS, score_assessment_questionnaire
 from models.safety_layer import check_crisis_safety_ensemble
 from models.adaptive_planner import adapt_roadmap_for_wellbeing
 from models.readiness_predictor import predict_placement_readiness
-from models.quiz_generator import generate_dynamic_quiz
+from models.quiz_generator import generate_dynamic_quiz, NotATopic
 from models.repo_interviewer import analyze_github_repo
 from models.burnout_predictor import predict_burnout_risk
 from models.job_pulse import analyze_job_market_pulse
@@ -76,9 +73,12 @@ class InterviewGenReq(BaseModel):
     target_jd: Optional[str] = ""
 
 class InterviewEvalReq(BaseModel):
-    question: str
-    answer_text: str
-    duration_sec: int = 45
+    question: str = Field(..., min_length=1, max_length=2000)
+    answer_text: str = Field("", max_length=20000)
+    duration_sec: int = Field(45, ge=1, le=3600)
+    ideal_points: Optional[List[str]] = None
+    round: Optional[str] = ""
+    spoken: bool = True
     role: Optional[str] = "Software Engineer"
     target_jd: Optional[str] = ""
 
@@ -110,8 +110,10 @@ class ReadinessReq(BaseModel):
     study_consistency: float = 0.0
 
 class QuizGenReq(BaseModel):
-    topic: str
+    topic: str = Field(..., min_length=1, max_length=80)
     difficulty: str = "intermediate"
+    count: int = Field(5, ge=1, le=10)
+    avoid: Optional[List[str]] = None
 
 class RepoReq(BaseModel):
     repo_url: str
@@ -163,10 +165,12 @@ def read_root():
 @app.post("/ai/roadmap")
 def create_roadmap(req: RoadmapReq):
     try:
-        raw_roadmap = generate_fallback_roadmap(req.skill, req.level, req.total_weeks, req.hours_per_week)
+        raw_roadmap = generate_roadmap(req.skill, req.level, req.total_weeks, req.hours_per_week)
         if req.wellbeing_band and req.wellbeing_band != "Green":
             return adapt_roadmap_for_wellbeing(raw_roadmap, 50.0, req.wellbeing_band)
         return raw_roadmap
+    except NotASkill as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -178,32 +182,42 @@ def resolve_resources(req: ResourceReq):
 def tutor_chat(req: TutorReq):
     return generate_tutor_response(req.query, mode=req.mode, user_topic=req.topic)
 
+@app.post("/ai/resume/parse-pdf")
+async def parse_resume_pdf(request: Request):
+    try:
+        return pdf_to_text(await request.body())
+    except PdfError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @app.post("/ai/resume/analyze")
 def run_resume_analysis(req: ResumeReq):
     return analyze_resume(req.resume_text, req.target_jd or "")
 
 @app.post("/ai/interview/questions")
 def get_interview_questions(req: InterviewGenReq):
-    analysis = analyze_resume_and_jd(req.resume_text or "", req.target_jd or "")
-    flow = generate_tailored_interview_flow(req.resume_text or "", req.target_jd or "", req.role)
-    return {
-        "analysis": analysis,
-        "questions": flow
-    }
+    return ai_interview_flow(req.resume_text or "", req.target_jd or "", req.role)
 
 @app.post("/ai/interview/evaluate")
 def evaluate_interview(req: InterviewEvalReq):
-    return evaluate_interview_response_rag(
-        question=req.question, 
-        answer_text=req.answer_text, 
-        duration_sec=req.duration_sec,
-        role=req.role or "Software Engineer",
-        target_jd=req.target_jd or ""
-    )
+    return ai_evaluate_answer(req.question, req.answer_text, req.duration_sec, req.role or "Software Engineer",
+                              req.ideal_points, req.round or "", req.spoken)
+
+
+@app.post("/ai/interview/transcribe")
+async def transcribe_answer(request: Request):
+    audio = await request.body()
+    try:
+        return transcribe(audio, request.headers.get("content-type", ""))
+    except TranscribeError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
 
 @app.post("/ai/quiz/generate")
 def create_quiz(req: QuizGenReq):
-    return generate_dynamic_quiz(req.topic, req.difficulty)
+    try:
+        return generate_dynamic_quiz(req.topic, req.difficulty, req.count, req.avoid)
+    except NotATopic as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/ai/wellbeing/schema")
 def get_wellbeing_schema():

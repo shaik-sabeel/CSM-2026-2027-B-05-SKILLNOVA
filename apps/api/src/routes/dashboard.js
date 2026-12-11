@@ -4,6 +4,7 @@ import { prisma } from '../db.js';
 import { ah } from '../lib/http.js';
 import { validate } from '../middleware/validate.js';
 import { callAi, callAiOr } from '../services/ai.js';
+import { studentProgress } from '../services/progress.js';
 
 const router = Router();
 const pct = z.number().min(0).max(100).default(0);
@@ -21,43 +22,19 @@ const pulseSchema = z.object({
   user_skills: z.array(z.string().max(80)).max(100).optional(),
 });
 
-function roadmapStats(data) {
-  let total = 0, done = 0;
-  const doneNames = [];
-  for (const p of data?.phases || []) {
-    for (const t of p.topics || []) {
-      total++;
-      if (t.status === 'completed') { done++; doneNames.push(String(t.name).toLowerCase()); }
-    }
-  }
-  const hasProject = (data?.phases || []).some(p => p.project_selected);
-  return { total, done, doneNames, hasProject };
-}
 
 router.get('/dashboard/summary', ah(async (req, res) => {
-  const user = req.user;
-  const [roadmap, checkIns, interviews] = await Promise.all([
-    prisma.roadmap.findFirst({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } }),
-    prisma.checkIn.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'asc' } }),
-    prisma.interviewResult.aggregate({ where: { userId: user.id }, _avg: { score: true }, _count: true }),
-  ]);
-
-  const rs = roadmapStats(roadmap?.data);
-  const skillMastery = rs.total ? Math.round((rs.done / rs.total) * 100) : 0;
-  const interviewScore = interviews._count ? Math.round(interviews._avg.score || 0) : 0;
-  const studyConsistency = (rs.done > 0 || checkIns.length > 0)
-    ? Math.min(100, rs.done * 12 + checkIns.length * 15 + user.streak * 5)
-    : 0;
+  let user = req.user;
+  const p = await studentProgress(user);
+  const { roadmap, rs, checkIns } = p;
   const targetRole = user.targetRole || roadmap?.skill || 'Software Engineer';
+  // Keep the stored streak in step with real activity (used by the gamification card).
+  if (p.progress.streak !== user.streak) {
+    user = await prisma.user.update({ where: { id: user.id }, data: { streak: p.progress.streak } });
+  }
 
   const [readiness, burnout, jobPulse] = await Promise.all([
-    callAiOr('/ai/readiness/predict', {
-      skill_mastery: skillMastery,
-      interview_score: interviewScore,
-      resume_score: user.resumeScore,
-      project_score: rs.hasProject ? 50 : 0,
-      study_consistency: studyConsistency,
-    }, null),
+    callAiOr('/ai/readiness/predict', p.readinessInputs, null),
     callAiOr('/ai/burnout/predict', {
       mood_history: checkIns.map(c => c.moodRating),
       sleep_hours: checkIns.map(c => c.sleepHours ?? 7.5),
@@ -78,7 +55,7 @@ router.get('/dashboard/summary', ah(async (req, res) => {
       skill: roadmap?.skill || targetRole,
       completedTopics: rs.done,
       totalTopics: rs.total,
-      progressPct: skillMastery,
+      progressPct: p.progress.roadmap_pct,
     },
     checkins: checkIns.map(c => ({
       id: c.id,
@@ -88,6 +65,8 @@ router.get('/dashboard/summary', ah(async (req, res) => {
       mood: c.moodRating,
     })),
     gamification: { streak: user.streak, restDayCredits: user.freezeCredits, restDayActive: user.restDayActive },
+    progress: p.progress,
+    next_steps: p.next_steps,
   });
 }));
 

@@ -6,6 +6,7 @@ from models.resource_engine import resolve_resources_for_queries
 logger = logging.getLogger(__name__)
 
 def generate_fallback_roadmap(skill: str, level: str, total_weeks: int, hours_per_week: int) -> Dict[str, Any]:
+    """Fixed template (used when the LLM is not available). Best for programming skills."""
     """
     Generates a structured, beginner-friendly step-by-step roadmap for ANY skill.
     Includes overall course progress metrics, section-by-section hours, pre-resolved resources,
@@ -211,6 +212,7 @@ def generate_fallback_roadmap(skill: str, level: str, total_weeks: int, hours_pe
         "sections_completed": 0,
         "total_sections": sum(len(p["topics"]) for p in phases),
         "wellbeing_adjusted": False,
+        "generated_by": "template",
         "phases": phases,
         "interview_topics": [
             f"Explain core concepts of {skill_clean} for beginners",
@@ -218,3 +220,163 @@ def generate_fallback_roadmap(skill: str, level: str, total_weeks: int, hours_pe
             f"Describe your end-to-end {skill_clean} capstone project."
         ]
     }
+
+
+# ---------------------------------------------------------------------------
+# AI-written roadmaps (Stage D, step 20)
+# ---------------------------------------------------------------------------
+import math
+import urllib.parse
+
+from pydantic import BaseModel, Field, field_validator
+
+from models import llm
+
+
+class _Topic(BaseModel):
+    name: str = Field(min_length=3, max_length=120)
+    subtopics: List[str] = Field(min_length=2, max_length=6)
+    practice: List[str] = Field(min_length=1, max_length=3, description="Concrete exercises the student does")
+    est_hours: int = Field(ge=1, le=40)
+    search_queries: List[str] = Field(min_length=1, max_length=3, description="Search phrases to find tutorials, NOT links")
+
+
+class _Project(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    difficulty: str = Field(description="Beginner | Intermediate | Advanced")
+    est_hours: int = Field(ge=2, le=60)
+    description: str = Field(min_length=10, max_length=500)
+    key_features: List[str] = Field(min_length=2, max_length=5)
+
+
+class _Phase(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    topics: List[_Topic] = Field(min_length=1, max_length=4)
+    project_options: List[_Project] = Field(min_length=1, max_length=2)
+
+
+class RoadmapPlan(BaseModel):
+    skill_title: str = Field(min_length=2, max_length=80)
+    is_learnable_skill: bool = Field(description="false if the input is not a real skill or is harmful")
+    summary: str = Field(max_length=400)
+    phases: List[_Phase] = Field(min_length=3, max_length=5)
+    interview_topics: List[str] = Field(min_length=3, max_length=6)
+
+    @field_validator("phases")
+    @classmethod
+    def _unique_topics(cls, phases):
+        names = [t.name.strip().lower() for p in phases for t in p.topics]
+        if len(set(names)) != len(names):
+            raise ValueError("topic names must be unique")
+        return phases
+
+
+ROADMAP_SYSTEM = """You design step-by-step learning roadmaps for Indian college students.
+Rules:
+- The roadmap must fit THIS skill. Programming topics only for programming skills; for skills like public speaking,
+  design or finance, use topics and practice that belong to that field.
+- Order topics from basics to advanced; each topic builds on the earlier ones.
+- Practice items are concrete tasks the student can do alone (e.g. "Record a 2-minute talk and note filler words").
+- search_queries are short search phrases (e.g. "python list comprehension tutorial"); NEVER write URLs.
+- Hours must be realistic for the level and fit the total study time given.
+- Projects are small portfolio projects a student can finish in the given hours.
+- Simple English. If the input is not a learnable skill or is harmful, set is_learnable_skill to false."""
+
+
+class NotASkill(ValueError):
+    pass
+
+
+def _phase_weeks(phases: int, weeks: int) -> List[List[int]]:
+    """Split the weeks over the phases (each phase gets at least one week)."""
+    weeks = max(weeks, phases)
+    bounds, start = [], 1
+    for i in range(phases):
+        end = round((i + 1) * weeks / phases)
+        bounds.append([start, max(start, end)])
+        start = max(start, end) + 1
+    return bounds
+
+
+def _search_url(base: str, q: str) -> str:
+    return base + urllib.parse.quote_plus(q)
+
+
+def build_from_plan(plan: RoadmapPlan, level: str, total_weeks: int, hours_per_week: int) -> Dict[str, Any]:
+    """Turn the LLM plan into the roadmap shape the app uses (ids, weeks, prerequisites, links)."""
+    budget = max(4, total_weeks * hours_per_week)
+    planned = sum(t.est_hours for p in plan.phases for t in p.topics)
+    # Keep 20% of the time for projects and revision; scale topic hours to fit.
+    scale = min(2.0, (budget * 0.8) / planned) if planned else 1.0
+    weeks = _phase_weeks(len(plan.phases), total_weeks)
+
+    phases_out, tid, prev = [], 0, None
+    for pi, ph in enumerate(plan.phases, 1):
+        topics = []
+        for t in ph.topics:
+            tid += 1
+            topic_id = f"t{tid}"
+            topics.append({
+                "id": topic_id,
+                "name": t.name.strip(),
+                "prerequisites": [prev] if prev else [],
+                "est_hours": max(1, math.ceil(t.est_hours * scale)),
+                "difficulty": min(5, pi),
+                "subtopics": t.subtopics,
+                "practice": t.practice,
+                "resource_queries": t.search_queries,
+                "status": "pending",
+                "pre_resolved_resources": resolve_resources_for_queries(t.search_queries[:1]),
+            })
+            prev = topic_id
+        options = [{
+            "id": f"p{pi}-{chr(97 + oi)}",
+            "title": f"Option {chr(65 + oi)}: {o.title.strip()}",
+            "difficulty": o.difficulty,
+            "est_hours": o.est_hours,
+            "description": o.description,
+            "github_template": _search_url("https://github.com/search?type=repositories&q=", f"{plan.skill_title} {o.title}"),
+            "key_features": o.key_features,
+        } for oi, o in enumerate(ph.project_options)]
+        phases_out.append({
+            "phase_num": pi,
+            "title": f"Phase {pi}: {ph.title.strip()}",
+            "weeks": weeks[pi - 1],
+            "topics": topics,
+            "milestone_quiz": True,
+            "project_options": options,
+            "project_selected": None,
+        })
+
+    return {
+        "skill": plan.skill_title.strip(),
+        "level": level,
+        "summary": plan.summary,
+        "total_weeks": max(total_weeks, len(plan.phases)),
+        "total_course_hours": sum(t["est_hours"] for p in phases_out for t in p["topics"]),
+        "completed_hours": 0,
+        "completion_percentage": 0,
+        "sections_completed": 0,
+        "total_sections": tid,
+        "wellbeing_adjusted": False,
+        "generated_by": "ai",
+        "phases": phases_out,
+        "interview_topics": plan.interview_topics,
+    }
+
+
+def generate_roadmap(skill: str, level: str, total_weeks: int, hours_per_week: int) -> Dict[str, Any]:
+    """AI-written roadmap for any skill; the fixed template when the LLM is not available."""
+    skill = (skill or "").strip()[:80] or "Software Engineering"
+    if llm.is_enabled():
+        prompt = (f"Skill: {skill}\nStudent level: {level}\nTime: {total_weeks} weeks, about {hours_per_week} hours per week "
+                  f"({total_weeks * hours_per_week} hours in total).\nMake {3 if total_weeks <= 6 else 4} to "
+                  f"{4 if total_weeks <= 6 else 5} phases, 2-4 topics each. Keep every text short.")
+        try:
+            plan = llm.ask_json(ROADMAP_SYSTEM, prompt, RoadmapPlan, model=("smart", "fast"), temperature=0.3, max_tokens=4000)
+            if not plan.is_learnable_skill:
+                raise NotASkill(f"'{skill}' does not look like a skill we can build a roadmap for. Try e.g. 'Python', 'Public Speaking', 'UI Design'.")
+            return build_from_plan(plan, level, total_weeks, hours_per_week)
+        except llm.LLMUnavailable as err:
+            logger.warning("AI roadmap failed, using template: %s", err)
+    return generate_fallback_roadmap(skill, level, total_weeks, hours_per_week)

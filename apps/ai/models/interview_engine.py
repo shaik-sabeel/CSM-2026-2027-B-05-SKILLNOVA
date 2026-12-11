@@ -222,3 +222,121 @@ def evaluate_interview_response_rag(
         "feedback_summary": feedback,
         "ideal_sample_answer": ideal_answer
     }
+
+
+# ---------------------------------------------------------------------------
+# AI interviewer (Stage D, step 23)
+# ---------------------------------------------------------------------------
+import logging
+from typing import Literal, Optional as _Opt
+
+from pydantic import BaseModel, Field
+
+from models import llm
+
+_log = logging.getLogger("skillnova.interview")
+
+
+class _Q(BaseModel):
+    round: str = Field(min_length=3, max_length=60, description="e.g. 'Project Deep-Dive', 'Core Technical', 'Behavioural (STAR)'")
+    question: str = Field(min_length=15, max_length=500)
+    intent: str = Field(max_length=200, description="What the interviewer wants to find out")
+    ideal_points: List[str] = Field(min_length=2, max_length=5, description="Key points a strong answer covers")
+
+
+class InterviewPlan(BaseModel):
+    questions: List[_Q] = Field(min_length=4, max_length=6)
+
+
+PLAN_SYSTEM = """You are a senior interviewer at a good Indian tech company, preparing a realistic interview for a fresher/student.
+Write 5 questions in this order: 1 project deep-dive from the resume, 2 core technical questions from the job description,
+1 problem-solving or design question, 1 behavioural question (STAR). Mention the student's real projects/skills by name.
+Each question has 3-4 ideal_points: the facts or steps a strong answer must contain. Simple English. One question per item."""
+
+
+class AnswerJudgement(BaseModel):
+    technical_accuracy: int = Field(ge=1, le=5, description="Are the facts correct?")
+    depth: int = Field(ge=1, le=5, description="Specifics, trade-offs, examples")
+    structure: int = Field(ge=1, le=5, description="Clear order; STAR for behavioural questions")
+    communication: int = Field(ge=1, le=5, description="Clear, concise, professional wording")
+    covered_points: List[str] = Field(default_factory=list, description="Which ideal points were covered")
+    strengths: List[str] = Field(default_factory=list, max_length=3)
+    improvements: List[str] = Field(min_length=1, max_length=3, description="Concrete things to add or fix next time")
+    model_answer: str = Field(max_length=900, description="A short strong answer (4-6 sentences)")
+    follow_up_question: _Opt[str] = Field(default=None, description="One natural follow-up an interviewer would ask, or null")
+    is_off_topic_or_empty: bool = Field(description="true if the answer does not try to answer the question")
+
+
+JUDGE_SYSTEM = """You are a fair, encouraging but honest interview coach for Indian college students.
+Score the candidate's answer from 1 (poor) to 5 (excellent) on each dimension, using the ideal points as the reference.
+A wrong fact lowers technical_accuracy even if the answer sounds confident. Very short or off-topic answers get 1-2.
+The transcript may come from speech-to-text: ignore small spelling or punctuation errors.
+Feedback must be specific to THIS answer. Simple English. Never invent what the candidate said."""
+
+
+def _fallback_plan(resume_text: str, target_jd: str, role: str) -> List[Dict[str, Any]]:
+    return generate_tailored_interview_flow(resume_text, target_jd, role)
+
+
+def ai_interview_flow(resume_text: str, target_jd: str, role: str) -> Dict[str, Any]:
+    """Questions written by the LLM for this resume + JD; the template when the LLM is not available."""
+    analysis = analyze_resume_and_jd(resume_text, target_jd)
+    if llm.is_enabled():
+        prompt = (f"Role: {role}\n\nJob description:\n{(target_jd or '(not given)')[:3000]}\n\n"
+                  f"Candidate resume:\n{(resume_text or '(not given)')[:4000]}")
+        try:
+            plan = llm.ask_json(PLAN_SYSTEM, prompt, InterviewPlan, model=("smart", "fast"), temperature=0.5, max_tokens=2500)
+            qs = [{"id": i + 1, "round": q.round, "question": q.question, "intent": q.intent,
+                   "rubric_focus": q.intent, "ideal_points": q.ideal_points, "time_allocation": "5 mins"}
+                  for i, q in enumerate(plan.questions)]
+            return {"analysis": analysis, "questions": qs, "generated_by": "ai"}
+        except llm.LLMUnavailable as err:
+            _log.warning("AI interview plan failed, using template: %s", err)
+    return {"analysis": analysis, "questions": _fallback_plan(resume_text, target_jd, role), "generated_by": "template"}
+
+
+def ai_evaluate_answer(question: str, answer_text: str, duration_sec: int, role: str = "Software Engineer",
+                       ideal_points: _Opt[List[str]] = None, round_name: str = "", spoken: bool = True) -> Dict[str, Any]:
+    """LLM judgement of correctness + structure, plus the measured speech analytics (fillers, pace)."""
+    base = evaluate_interview_response_rag(question, answer_text, duration_sec, role)  # speech analytics + fallback scores
+    if not spoken:
+        # Typed answer: speaking pace means nothing, so it is neither shown nor scored.
+        sa = base["speech_analytics"]
+        base = {**base, "speech_analytics": {**sa, "words_per_minute": None, "pace_verdict": "Typed answer (pace not measured)"},
+                "scores": {**base["scores"], "pacing": None}}
+    words = base["speech_analytics"]["word_count"]
+    if not llm.is_enabled() or words == 0:
+        return {**base, "graded_by": "rules"}
+    prompt = (f"Role: {role}\nRound: {round_name or 'Interview'}\nQuestion: {question}\n"
+              f"Ideal points: {'; '.join(ideal_points or []) or '(use your own knowledge)'}\n\n"
+              f"Candidate's answer ({words} words, {duration_sec} s):\n\"\"\"{answer_text[:6000]}\"\"\"")
+    try:
+        j = llm.ask_json(JUDGE_SYSTEM, prompt, AnswerJudgement, model=("smart", "fast"), temperature=0.1, max_tokens=1500)
+    except llm.LLMUnavailable as err:
+        _log.warning("AI answer judging failed, using rules: %s", err)
+        return {**base, "graded_by": "rules"}
+
+    clarity = base["scores"]["vocal_clarity"]  # from filler words
+    communication = round((j.communication + clarity) / 2, 1)
+    weighted = (j.technical_accuracy * 0.35 + j.depth * 0.25 + j.structure * 0.20 + communication * 0.20)
+    overall = round((weighted - 1) / 4 * 100, 1)  # 1..5 -> 0..100
+    if j.is_off_topic_or_empty:
+        overall = min(overall, 20.0)
+    if words < 15:
+        overall = min(overall, words * 2.0)
+
+    feedback = j.improvements + ([f"Filler words: {base['speech_analytics']['total_filler_words']}. Pause silently instead."]
+                                 if base["speech_analytics"]["total_filler_words"] > 2 else [])
+    return {
+        **base,
+        "graded_by": "ai",
+        "overall_score": overall,
+        "scores": {"technical_accuracy": j.technical_accuracy, "depth": j.depth, "structure": j.structure,
+                   "communication": communication, "pacing": base["scores"]["pacing"]},
+        "spoken": spoken,
+        "covered_points": j.covered_points,
+        "strengths": j.strengths,
+        "feedback_summary": feedback,
+        "ideal_sample_answer": j.model_answer,
+        "follow_up_question": None if j.is_off_topic_or_empty else j.follow_up_question,
+    }

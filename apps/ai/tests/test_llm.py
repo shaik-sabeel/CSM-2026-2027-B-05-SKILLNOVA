@@ -89,3 +89,15 @@ def test_no_key_means_unavailable(monkeypatch):
 def test_status_never_shows_the_key(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "gsk_secret_value")
     assert "gsk_secret_value" not in json.dumps(llm.status())
+
+
+def test_busy_model_falls_back_to_the_next(fake):
+    calls = fake(llm.ProviderError(429, "busy", retry_after=60), '{"city": "Pune"}')
+    assert llm.ask_json("sys", "q", Capital, model=("smart", "fast")).city == "Pune"
+    assert [c["model"] for c in calls] == [llm.MODELS["smart"], llm.MODELS["fast"]]
+
+
+def test_broken_json_from_provider_is_retried(fake):
+    calls = fake(llm.ProviderError(400, '{"error":{"code":"json_validate_failed"}}'), '{"city": "Goa"}')
+    assert llm.ask_json("sys", "q", Capital).city == "Goa"
+    assert len(calls) == 2

@@ -18,7 +18,7 @@ import logging
 import os
 import time
 from collections import OrderedDict
-from typing import Any, Dict, List, Optional, Type, TypeVar
+from typing import Any, Dict, List, Optional, Sequence, Type, TypeVar, Union
 
 import requests
 from pydantic import BaseModel, ValidationError
@@ -53,7 +53,9 @@ class ProviderError(LLMUnavailable):
 
     @property
     def retryable(self) -> bool:
-        return self.status == 429 or self.status >= 500
+        # 429 rate limit, 5xx server errors, and Groq's "json_validate_failed"
+        # (the model produced broken JSON; a second try usually works).
+        return self.status == 429 or self.status >= 500 or "json_validate_failed" in str(self)
 
 
 def api_key() -> str:
@@ -136,13 +138,21 @@ def ask_text(
     system: str,
     user: str,
     *,
-    model: str = "smart",
+    model: Union[str, Sequence[str]] = "smart",
     temperature: float = 0.3,
     max_tokens: int = MAX_TOKENS,
 ) -> str:
-    """Plain-text answer."""
+    """Plain-text answer (`model` can be a list, as in ask_json)."""
     if not is_enabled():
         raise LLMUnavailable("no GROQ_API_KEY")
+    if not isinstance(model, str):
+        last: Optional[LLMUnavailable] = None
+        for m in model:
+            try:
+                return ask_text(system, user, model=m, temperature=temperature, max_tokens=max_tokens)
+            except LLMUnavailable as err:
+                last = err
+        raise last or LLMUnavailable("no model given")
     name = MODELS.get(model, model)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     key = _cache_key(name, messages, {"t": temperature, "mt": max_tokens}) if temperature == 0 else None
@@ -162,13 +172,26 @@ def ask_json(
     user: str,
     schema: Type[T],
     *,
-    model: str = "smart",
+    model: Union[str, Sequence[str]] = "smart",
     temperature: float = 0.2,
     max_tokens: int = MAX_TOKENS,
 ) -> T:
-    """JSON answer checked against `schema`. Retries once with the validation error."""
+    """JSON answer checked against `schema`. Retries once with the validation error.
+
+    `model` can be a list, e.g. ("smart", "fast"): if the first model is busy or
+    fails, the next one is tried (each Groq model has its own rate limit).
+    """
     if not is_enabled():
         raise LLMUnavailable("no GROQ_API_KEY")
+    if not isinstance(model, str):
+        last: Optional[LLMUnavailable] = None
+        for m in model:
+            try:
+                return ask_json(system, user, schema, model=m, temperature=temperature, max_tokens=max_tokens)
+            except LLMUnavailable as err:
+                log.warning("model %s failed (%s); trying the next one", m, str(err)[:120])
+                last = err
+        raise last or LLMUnavailable("no model given")
     name = MODELS.get(model, model)
     shape = json.dumps(schema.model_json_schema())
     sys_msg = f"{system}\n\nReply with ONE JSON object only, no other text. It must match this JSON Schema:\n{shape}"

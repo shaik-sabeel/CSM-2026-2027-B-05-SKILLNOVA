@@ -51,7 +51,7 @@ export default function RoadmapView({ wbiBand, user }) {
         total_weeks: weeks,
         hours_per_week: 10,
         wellbeing_band: wbiBand
-      });
+      }, { timeout: 100000 });
       setRoadmap(res.data);
       setActiveTopicResources(null);
       refreshStudentData();
@@ -219,6 +219,17 @@ export default function RoadmapView({ wbiBand, user }) {
         </div>
       </div>
 
+      {roadmap && (roadmap.summary || roadmap.generated_by) && (
+        <div className="bg-slate-800/60 border border-slate-700 rounded-2xl px-5 py-3 text-xs text-slate-300 flex flex-wrap items-center gap-2">
+          {roadmap.generated_by === 'ai' ? (
+            <span className="text-[10px] font-semibold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">Planned by AI for this skill</span>
+          ) : (
+            <span className="text-[10px] font-semibold text-slate-300 bg-slate-700 border border-slate-600 rounded-full px-2 py-0.5">Basic template (AI planning unavailable): best for programming skills</span>
+          )}
+          {roadmap.summary && <span>{roadmap.summary}</span>}
+        </div>
+      )}
+
       {/* Course Completion & Progress Metrics Bar */}
       {roadmap && (
         <div className="bg-slate-800/90 border border-sky-500/30 rounded-2xl p-6 shadow-xl space-y-4">
@@ -327,6 +338,16 @@ export default function RoadmapView({ wbiBand, user }) {
                           <ul className="list-disc list-inside text-[11px] text-slate-300 space-y-0.5">
                             {topic.subtopics.map((sub, sidx) => (
                               <li key={sidx}>{sub}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {topic.practice && topic.practice.length > 0 && (
+                        <div className="pl-7 pt-1 space-y-1">
+                          <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider block">Practice:</span>
+                          <ul className="list-disc list-inside text-[11px] text-slate-300 space-y-0.5">
+                            {topic.practice.map((task, pidx) => (
+                              <li key={pidx}>{task}</li>
                             ))}
                           </ul>
                         </div>

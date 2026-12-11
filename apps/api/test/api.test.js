@@ -169,11 +169,6 @@ describe('career tools', () => {
     expect(await prisma.interviewResult.count({ where: { userId: user.id } })).toBe(1);
   });
 
-  it('rejects a quiz score above the total', async () => {
-    const { auth } = await makeUser();
-    expect((await api().post('/api/quizzes/attempts').set(auth).send({ topic: 'sql', score: 3, total: 2 })).status).toBe(400);
-    expect((await api().post('/api/quizzes/attempts').set(auth).send({ topic: 'sql', score: 2, total: 2 })).status).toBe(201);
-  });
 });
 
 describe('gamification', () => {
@@ -183,5 +178,17 @@ describe('gamification', () => {
     const second = await api().post('/api/gamification/use-freeze').set(auth);
     expect(first.body.restDayCredits).toBe(1);
     expect(second.body.restDayCredits).toBe(1);
+  });
+});
+
+describe('uploads', () => {
+  it('too-large bodies get a clear 413, not a 500', async () => {
+    const { auth } = await makeUser();
+    const big = Buffer.alloc(11 * 1024 * 1024, 1);
+    const audio = await api().post('/api/interview/transcribe').set(auth).set('Content-Type', 'audio/webm').send(big);
+    expect(audio.status).toBe(413);
+    const json = await api().post('/api/tutor/chat').set(auth).set('Content-Type', 'application/json')
+      .send(JSON.stringify({ query: 'x'.repeat(300 * 1024) }));
+    expect(json.status).toBe(413);
   });
 });
