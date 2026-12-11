@@ -14,10 +14,10 @@ export default function Navbar({
   onLogout 
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isCounsellor = user?.role === 'counsellor' || user?.role === 'admin';
+  const isCounsellor = user?.role === 'counsellor';
 
-  // Standard platform items
-  const authenticatedNavItems = [
+  // Two roles: counsellors get their own area; students get the learning + wellbeing tools.
+  const studentNavItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Sparkles, badge: 'Overview' },
     { id: 'roadmap', label: 'Skill Roadmaps', icon: BookOpen },
     { id: 'tutor', label: 'RAG AI Tutor', icon: Brain, badge: 'Grounded' },
@@ -26,8 +26,11 @@ export default function Navbar({
     { id: 'resume', label: 'Resume Analyzer', icon: FileText },
     { id: 'quizzes', label: 'Adaptive Quizzes', icon: Award },
     { id: 'wellbeing', label: 'Mental Sanctuary', icon: HeartPulse, badge: 'Wellness' },
-    ...(isCounsellor ? [{ id: 'counsellor', label: 'Counsellor View', icon: Users, badge: 'Admin' }] : [])
   ];
+  const counsellorNavItems = [
+    { id: 'counsellor', label: 'Counsellor View', icon: Users, badge: 'Counsellor' },
+  ];
+  const authenticatedNavItems = isCounsellor ? counsellorNavItems : studentNavItems;
 
   const getBandStyles = (band) => {
     switch (band) {
@@ -102,8 +105,16 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Mental Wellbeing Band Quick Pill */}
-        {user ? (
+        {/* Mental Wellbeing Band Quick Pill (students only) */}
+        {user && isCounsellor ? (
+          <div className="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-xs space-y-1">
+            <div className="flex items-center space-x-1.5 text-sky-300 font-bold text-[11px]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Counsellor Account</span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-tight">Aggregated wellbeing and consented alerts only.</p>
+          </div>
+        ) : user ? (
           <div 
             onClick={() => handleNavClick('wellbeing')}
             className={`p-3 rounded-2xl border ${bandStyle.bg} ${bandStyle.border} cursor-pointer transition hover:opacity-90 shadow-sm`}
@@ -311,7 +322,7 @@ export default function Navbar({
         </div>
 
         <div className="flex items-center space-x-2">
-          {user && (
+          {user && !isCounsellor && (
             <div className={`px-2.5 py-1 rounded-full border text-[10px] font-bold flex items-center space-x-1 ${bandStyle.bg} ${bandStyle.text} ${bandStyle.border}`}>
               <HeartPulse className="h-3 w-3 animate-pulse" />
               <span>{wbiBand}</span>

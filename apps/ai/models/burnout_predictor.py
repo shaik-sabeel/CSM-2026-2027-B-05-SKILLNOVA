@@ -4,8 +4,8 @@ from typing import List, Dict, Any, Optional
 def predict_burnout_risk(
     mood_history: List[int],               # List of daily mood scores (1 to 5)
     sleep_hours: List[float],              # List of daily sleep hours
-    streak_breaks: int = 1,                # Number of study streak breaks
-    journal_sentiment_drops: int = 2       # Count of negative sentiment flags
+    streak_breaks: int = 0,                # Number of study streak breaks
+    journal_sentiment_drops: int = 0       # Count of negative sentiment flags
 ) -> Dict[str, Any]:
     """
     Burnout Early-Warning Predictor using Exponentially Weighted Moving Average (EWMA)
@@ -43,12 +43,12 @@ def predict_burnout_risk(
     # Higher score = higher burnout risk
     burnout_raw = (
         ((5 - ewma_mood) / 4.0) * 0.40 +
-        (sleep_deficit / 3.5) * 0.30 +
-        min(1.0, streak_breaks * 0.15) +
-        min(1.0, journal_sentiment_drops * 0.15)
+        min(1.0, sleep_deficit / 3.5) * 0.30 +
+        min(1.0, streak_breaks / 3.0) * 0.15 +
+        min(1.0, journal_sentiment_drops / 3.0) * 0.15
     )
 
-    burnout_score = round(min(100.0, max(5.0, burnout_raw * 100)), 1)
+    burnout_score = round(min(100.0, max(0.0, burnout_raw * 100)), 1)
 
     # Change-point detection: check if recent trend shows sudden decline (> 1.5 drop)
     is_declining_trend = False

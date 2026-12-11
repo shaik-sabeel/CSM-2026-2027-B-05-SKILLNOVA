@@ -1,4 +1,5 @@
 import re
+from models.safety_layer import check_crisis_safety_ensemble
 from typing import List, Dict, Any, Optional
 
 STRESS_KEYWORDS = ["anxious", "overwhelmed", "depressed", "burnout", "exhausted", "panic", "hopeless", "can't focus", "cannot sleep", "stressed", "sad", "lonely"]
@@ -215,7 +216,7 @@ def score_assessment_questionnaire(answers: List[int]) -> Dict[str, Any]:
 
 def score_phq9(responses: List[int]) -> Dict[str, Any]:
     """PHQ-9 Depression Screening (0-27)."""
-    score = sum(responses) if responses else 3
+    score = sum(responses) if responses else 0
     if score <= 4: severity = "Minimal / Normal"
     elif score <= 9: severity = "Mild Depression"
     elif score <= 14: severity = "Moderate Depression"
@@ -225,7 +226,7 @@ def score_phq9(responses: List[int]) -> Dict[str, Any]:
 
 def score_gad7(responses: List[int]) -> Dict[str, Any]:
     """GAD-7 Anxiety Screening (0-21)."""
-    score = sum(responses) if responses else 3
+    score = sum(responses) if responses else 0
     if score <= 4: severity = "Minimal / Normal"
     elif score <= 9: severity = "Mild Anxiety"
     elif score <= 14: severity = "Moderate Anxiety"
@@ -283,17 +284,31 @@ def calculate_wellbeing_index(
     gad_res = score_gad7(gad7_scores)
     nlp_res = analyze_journal_text(journal_text)
     
+    mood_rating = min(5, max(1, int(mood_rating or 3)))
     mood_norm = (5 - mood_rating) / 4.0 # 1 -> 1.0 (high distress), 5 -> 0.0 (healthy)
 
-    # WBI Formula calculation (0 = minimum stress, 100 = critical stress)
-    wbi = round(
-        (0.35 * (quest_res["stress_percentage"] / 100.0) +
-         0.25 * gad_res["norm_score"] +
-         0.20 * mood_norm +
-         0.20 * nlp_res["stress_probability"]) * 100, 1
-    )
+    # WBI Formula calculation (0 = minimum stress, 100 = critical stress).
+    # Only signals the student actually gave count. Before, a missing GAD-7 was
+    # filled with a made-up 3/21 and a missing journal with 0.20, which pulled
+    # a student who chose the most stressed answer to every question (and mood 1)
+    # down into Amber. The remaining weights are re-scaled to add up to 1.
+    parts = [(0.35, quest_res["stress_percentage"] / 100.0), (0.20, mood_norm)]
+    if phq9_scores:
+        parts.append((0.25, phq_res["norm_score"]))
+    if gad7_scores:
+        parts.append((0.25, gad_res["norm_score"]))
+    if journal_text and journal_text.strip():
+        parts.append((0.20, nlp_res["stress_probability"]))
+    total_w = sum(w for w, _ in parts)
+    wbi = round(sum(w * v for w, v in parts) / total_w * 100, 1)
 
-    if wbi >= 65:
+    # Crisis language in the journal always means Red, whatever the numbers say.
+    safety_eval = check_crisis_safety_ensemble(journal_text or "", nlp_res["stress_probability"] if journal_text else 0.0)
+
+    if safety_eval["is_crisis"]:
+        band = "Red"
+        recommendation = "You mentioned something that worries us. Please reach out to one of the 24/7 helplines below or someone you trust right now."
+    elif wbi >= 65:
         band = "Red"
         recommendation = "High stress / distress signals detected. Workload paused. Support options & helpline available."
     elif wbi >= 38:
@@ -307,6 +322,8 @@ def calculate_wellbeing_index(
         "wbi_score": wbi,
         "band": band,
         "recommendation": recommendation,
+        "is_crisis": safety_eval["is_crisis"],
+        "safety_eval": safety_eval,
         "assessment": quest_res,
         "breakdown": {
             "questionnaire": quest_res,

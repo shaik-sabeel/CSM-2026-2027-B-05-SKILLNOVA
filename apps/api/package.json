@@ -1,20 +1,32 @@
 {
-  "name": "courseconnect-api",
+  "name": "skillnova-api",
   "version": "1.0.0",
-  "description": "Express.js API Gateway for CourseConnect",
+  "description": "Skill Nova API (Express + PostgreSQL)",
   "main": "server.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "vitest run",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "seed": "node scripts/seed.js",
+    "create-counsellor": "node scripts/create-counsellor.js",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "axios": "^1.6.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
+    "prisma": "^6.19.3",
     "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2",
+    "vitest": "^2.1.9"
   }
 }

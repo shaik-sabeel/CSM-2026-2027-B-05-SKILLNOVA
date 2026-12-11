@@ -3,6 +3,7 @@ import numpy as np
 from typing import List, Dict, Any, Optional
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 # --- Authoritative Source Mappings ---
 AUTHORITATIVE_LEARNING_SOURCES = {
@@ -289,7 +290,9 @@ class ProductionRAGPipeline:
         similarities = cosine_similarity(query_vec, self.tfidf_matrix)[0]
 
         # Keyword boost heuristic: Check direct presence of keywords
-        q_tokens = set(re.findall(r'\b[a-zA-Z_0-9-]+\b', query_clean.lower()))
+        # Skip stop words and 1-2 letter tokens: "I" used to match the "I/O" in a topic title.
+        q_tokens = {t for t in re.findall(r'\b[a-zA-Z_0-9-]+\b', query_clean.lower())
+                    if len(t) > 2 and t not in ENGLISH_STOP_WORDS}
         boosted_scores = []
 
         for idx, item in enumerate(self.corpus):
@@ -310,8 +313,9 @@ class ProductionRAGPipeline:
         results = []
         for score, idx in boosted_scores[:top_k]:
             item = dict(self.corpus[idx])
-            match_pct = min(99, max(75, int(score * 100) if score < 1 else 95))
-            item["similarity_score"] = match_pct
+            # The real score, not one clamped to at least 75%.
+            item["similarity_score"] = int(round(min(1.0, score) * 100))
+            item["_raw_score"] = score
             results.append(item)
 
         return results
@@ -380,6 +384,23 @@ class ProductionRAGPipeline:
         """
         chunks = self.retrieve(query, top_k=3)
         top_chunk = chunks[0]
+        # Nothing in the notes is close to the question: say so instead of
+        # answering a different topic with a made-up "75% match".
+        if top_chunk.get("_raw_score", 1.0) < 0.10:
+            topics = ", ".join(sorted({c["domain"] for c in self.corpus}))
+            return {
+                "query": query,
+                "mode": mode,
+                "answer": (
+                    "### I don't have notes on that yet\n\n"
+                    "My knowledge base doesn't cover this question, so I won't guess. "
+                    f"Try asking about one of these areas: {topics}."
+                ),
+                "grounded": False,
+                "top_topic": None,
+                "domain": None,
+                "citations": [],
+            }
         answer_text = self._synthesize_dynamic_answer(query, top_chunk, mode)
 
         # Build citations
@@ -392,7 +413,7 @@ class ProductionRAGPipeline:
                 "topic": c.get("topic", "Computer Science"),
                 "domain": dom,
                 "url": auth.get("primary_url", "https://developer.mozilla.org/"),
-                "relevance_match": f"{c.get('similarity_score', 92)}% Match"
+                "relevance_match": f"{c.get('similarity_score', 0)}% Match"
             })
 
         return {

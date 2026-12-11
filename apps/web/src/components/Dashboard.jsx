@@ -4,15 +4,20 @@ import {
   ArrowRight, Zap, LogIn, UserCheck, RefreshCw, CheckCircle2, Flame 
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import api from '../services/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { keys, useDashboardSummary } from '../lib/queries';
+import { ErrorNotice, Spinner } from './ui/Status';
 
 import BurnoutEarlyWarningCard from './BurnoutEarlyWarningCard';
 import JobMarketPulseCard from './JobMarketPulseCard';
 import MindfulGamificationCard from './MindfulGamificationCard';
 
 export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpenAuth }) {
-  const [loading, setLoading] = useState(false);
-  const [dashboardData, setDashboardData] = useState({
+  const queryClient = useQueryClient();
+  const summary = useDashboardSummary();
+  const loading = summary.isFetching;
+  // Shown for a brand-new student (and for any card the AI service could not fill).
+  const defaults = {
     readiness: {
       readiness_score: 0.0,
       placement_tier: "Onboarding (New Student)",
@@ -60,45 +65,34 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
       progressPct: 0
     },
     assessmentHistory: []
-  });
-
-  useEffect(() => {
-    fetchDashboardSummary();
-  }, [user]);
-
-  const fetchDashboardSummary = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/dashboard/summary');
-      if (res.data) {
-        setDashboardData(prev => ({
-          ...prev,
-          readiness: res.data.readiness || prev.readiness,
-          burnout: res.data.burnout || prev.burnout,
-          jobPulse: res.data.jobPulse || prev.jobPulse,
-          gamification: res.data.gamification || prev.gamification,
-          roadmapProgress: res.data.roadmapProgress || prev.roadmapProgress,
-          assessmentHistory: (res.data.checkins && res.data.checkins.length > 0)
-            ? res.data.checkins.map((c, i) => ({
-                date: c.date || `Check ${i + 1}`,
-                wbi: c.wbi !== undefined ? c.wbi : 25
-              }))
-            : []
-        }));
-      }
-    } catch (err) {
-      console.error('Error loading dynamic dashboard summary:', err);
-    } finally {
-      setLoading(false);
-    }
   };
+
+  const d = summary.data;
+  const dashboardData = {
+    ...defaults,
+    readiness: d?.readiness || defaults.readiness,
+    burnout: d?.burnout || defaults.burnout,
+    jobPulse: d?.jobPulse || defaults.jobPulse,
+    gamification: d?.gamification || defaults.gamification,
+    roadmapProgress: d?.roadmapProgress || defaults.roadmapProgress,
+    assessmentHistory: (d?.checkins || []).map((c, i) => ({ date: c.date || `Check ${i + 1}`, wbi: c.wbi ?? 0 })),
+  };
+  const fetchDashboardSummary = () => summary.refetch();
 
   const readiness = dashboardData.readiness;
   const progress = dashboardData.roadmapProgress;
   const hasCheckins = dashboardData.assessmentHistory.length > 0;
 
+  if (summary.isPending) return <Spinner label="Loading your dashboard…" />;
+
   return (
     <div className="space-y-6">
+      {summary.isError && <ErrorNotice error={summary.error} onRetry={fetchDashboardSummary} title="Could not load your latest numbers" />}
+      {d && d.aiAvailable === false && (
+        <div role="status" className="bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs rounded-xl p-3">
+          Some AI cards could not be updated right now, so they show starting values. Use Refresh Metrics to try again.
+        </div>
+      )}
       
       {/* Welcome & Profile Summary Header */}
       <div className="bg-gradient-to-r from-slate-800 via-sky-950 to-slate-900 border border-slate-700/80 rounded-2xl p-6 shadow-xl relative overflow-hidden">
@@ -351,10 +345,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
             gamificationData={dashboardData.gamification}
             wbiBand={wbiBand} 
             onFreezeUsed={(data) => {
-              setDashboardData(prev => ({
-                ...prev,
-                gamification: data
-              }));
+              queryClient.setQueryData(keys.dashboard, (prev) => (prev ? { ...prev, gamification: data } : prev));
             }}
           />
         </div>

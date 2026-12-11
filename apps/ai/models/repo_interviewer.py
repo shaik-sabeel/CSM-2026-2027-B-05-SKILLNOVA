@@ -13,9 +13,8 @@ def analyze_github_repo(repo_url: str) -> Dict[str, Any]:
     match = re.search(r'github\.com/([^/]+)/([^/]+)', clean_url)
     
     if not match:
-        owner, repo = "shaik-sabeel", "LearnMateAI-"
-    else:
-        owner, repo = match.group(1), match.group(2)
+        return {"error": "Please paste a GitHub repository link like https://github.com/owner/repo", "repo_url": repo_url}
+    owner, repo = match.group(1), re.sub(r'\.git$', '', match.group(2))
 
     api_url = f"https://api.github.com/repos/{owner}/{repo}"
     readme_url = f"https://api.github.com/repos/{owner}/{repo}/readme"

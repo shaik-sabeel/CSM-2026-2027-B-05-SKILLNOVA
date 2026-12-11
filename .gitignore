@@ -1,0 +1,19 @@
+# Dependencies (reinstall with npm install / pip install -r requirements.txt)
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Build output (run npm run build)
+apps/web/dist/

@@ -7,7 +7,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('student@college.edu');
   const [password, setPassword] = useState('student123');
-  const [role, setRole] = useState('student');
   const [targetRole, setTargetRole] = useState('Software Engineer');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,7 +26,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
     try {
       const endpoint = isRegister ? '/auth/register' : '/auth/login';
       const payload = isRegister 
-        ? { name, email, password, role, targetRole }
+        ? { name, email, password, targetRole }
         : { email, password };
 
       const res = await api.post(endpoint, payload);
@@ -154,6 +153,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
               <Lock className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
               <input 
                 type="password"
+                minLength={isRegister ? 8 : undefined}
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -164,19 +165,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
           </div>
 
           {isRegister && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Role</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
-                >
-                  <option value="student">Student</option>
-                  <option value="counsellor">Campus Counsellor</option>
-                </select>
-              </div>
-
+            <div className="space-y-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Target Skill/Role</label>
                 <input 
@@ -187,6 +176,9 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
+              <p className="text-[11px] text-slate-500">
+                Sign-up creates a student account. Counsellor accounts are set up by the college.
+              </p>
             </div>
           )}
 

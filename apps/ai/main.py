@@ -219,7 +219,10 @@ def predict_readiness(req: ReadinessReq):
 
 @app.post("/ai/repo/analyze")
 def analyze_repo(req: RepoReq):
-    return analyze_github_repo(req.repo_url)
+    result = analyze_github_repo(req.repo_url)
+    if result.get("error"):
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
 
 @app.post("/ai/burnout/predict")
 def predict_burnout(req: BurnoutReq):
