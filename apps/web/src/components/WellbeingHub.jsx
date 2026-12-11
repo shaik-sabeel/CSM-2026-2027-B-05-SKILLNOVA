@@ -1374,7 +1374,7 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
                 </span>
               </div>
               <span className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-xl flex items-center gap-1 font-semibold">
-                <Lock className="h-3.5 w-3.5" /> 100% Encrypted & Local
+                <Lock className="h-3.5 w-3.5" /> Private: counsellors never see your journal text
               </span>
             </div>
 
@@ -1446,6 +1446,24 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
                     </span>
                   </div>
                 </div>
+                {journalNLP.top_emotions?.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="text-slate-400">Emotions noticed:</span>
+                    {journalNLP.top_emotions.filter((e) => e.probability >= 0.1).map((e) => (
+                      <span key={e.emotion} className="capitalize bg-slate-800 border border-slate-700 rounded-full px-2 py-0.5 text-slate-200">
+                        {e.emotion} {Math.round(e.probability * 100)}%
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {journalNLP.engine && journalNLP.engine !== 'none' && (
+                  <p className="text-[10px] text-slate-500">
+                    {journalNLP.engine === 'keywords'
+                      ? 'Analysed with simple word matching (the emotion model is not available right now).'
+                      : 'Analysed by an emotion model running on Skill Nova\'s own server. Your journal text is not sent to any outside AI service.'}{' '}
+                    This is not a diagnosis.
+                  </p>
+                )}
               </div>
             )}
           </div>

@@ -3,12 +3,16 @@ import sys
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
     sys.path.insert(0, CURRENT_DIR)
+
+# Settings such as GROQ_API_KEY come from apps/ai/.env (never committed).
+from dotenv import load_dotenv
+load_dotenv(os.path.join(CURRENT_DIR, ".env"))
 
 from models.roadmap_generator import generate_fallback_roadmap
 from models.resource_engine import resolve_resources_for_queries
@@ -29,6 +33,7 @@ from models.burnout_predictor import predict_burnout_risk
 from models.job_pulse import analyze_job_market_pulse
 from models.mental_guru import get_mental_guru_advice
 from models.stress_dashboard import generate_stress_dashboard
+from models import llm
 
 app = FastAPI(
     title="CourseConnect AI Service",
@@ -56,7 +61,7 @@ class ResourceReq(BaseModel):
     queries: List[str]
 
 class TutorReq(BaseModel):
-    query: str
+    query: str = Field(..., min_length=1, max_length=2000)
     mode: str = "explain"
     topic: Optional[str] = None
 
@@ -122,9 +127,38 @@ class JobPulseReq(BaseModel):
 
 # --- API Endpoints ---
 
+def _warm_up():
+    """Load the knowledge base and emotion model in the background, so the first student does not wait."""
+    try:
+        from models.knowledge_base import get_kb
+        from models import emotion_model
+        get_kb()
+        emotion_model.available()
+    except Exception as err:  # never stop the service because of this
+        print(f"warm-up failed: {err}")
+
+
+@app.on_event("startup")
+def start_warm_up():
+    if os.getenv("WARM_UP", "1") == "1":
+        import threading
+        threading.Thread(target=_warm_up, daemon=True).start()
+
+
 @app.get("/")
 def read_root():
-    return {"status": "online", "service": "CourseConnect AI Engine", "version": "1.0.0"}
+    from models import emotion_model, knowledge_base, safety_layer
+    kb = knowledge_base._KB
+    return {
+        "status": "online",
+        "service": "Skill Nova AI Engine",
+        "version": "2.0.0",
+        "llm": llm.status(),
+        "knowledge_base": {"loaded": kb is not None, "sections": len(kb.chunks) if kb else 0,
+                           "embeddings": bool(kb and kb.uses_embeddings)},
+        "emotion_model": emotion_model._state.get("ok"),
+        "safety_llm_judge": safety_layer.judge_mode(),
+    }
 
 @app.post("/ai/roadmap")
 def create_roadmap(req: RoadmapReq):

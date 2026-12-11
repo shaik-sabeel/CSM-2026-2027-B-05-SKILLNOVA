@@ -1,0 +1,218 @@
+[
+ {
+  "question": "How does binary search work?",
+  "expected_note": "sorting-searching-algorithms-binary-search-quicksort-mergeso"
+ },
+ {
+  "question": "Explain quicksort and its worst case",
+  "expected_note": "sorting-searching-algorithms-binary-search-quicksort-mergeso"
+ },
+ {
+  "question": "What is merge sort's time complexity?",
+  "expected_note": "sorting-searching-algorithms-binary-search-quicksort-mergeso"
+ },
+ {
+  "question": "What is recursion and what is a base case?",
+  "expected_note": "recursion-call-stack-backtracking-algorithms"
+ },
+ {
+  "question": "How does backtracking work?",
+  "expected_note": "recursion-call-stack-backtracking-algorithms"
+ },
+ {
+  "question": "What are the four pillars of OOP?",
+  "expected_note": "object-oriented-programming-oop-pillars-encapsulation-polymo"
+ },
+ {
+  "question": "Explain polymorphism with an example",
+  "expected_note": "object-oriented-programming-oop-pillars-encapsulation-polymo"
+ },
+ {
+  "question": "What is the GIL in Python?",
+  "expected_note": "python-asyncio-global-interpreter-lock-gil-high-throughput-m"
+ },
+ {
+  "question": "How does asyncio work in Python?",
+  "expected_note": "python-asyncio-global-interpreter-lock-gil-high-throughput-m"
+ },
+ {
+  "question": "How does a hash map handle collisions?",
+  "expected_note": "hash-maps-hash-tables-dictionaries-collision-resolution"
+ },
+ {
+  "question": "Difference between BFS and DFS",
+  "expected_note": "binary-search-trees-bst-graph-traversal-bfs-vs-dfs-shortest-"
+ },
+ {
+  "question": "How do I find the shortest path in an unweighted graph?",
+  "expected_note": "binary-search-trees-bst-graph-traversal-bfs-vs-dfs-shortest-"
+ },
+ {
+  "question": "Memoization vs tabulation",
+  "expected_note": "dynamic-programming-memoization-vs-tabulation-0-1-knapsack-c"
+ },
+ {
+  "question": "Explain the 0/1 knapsack problem",
+  "expected_note": "dynamic-programming-memoization-vs-tabulation-0-1-knapsack-c"
+ },
+ {
+  "question": "Difference between inner join and left join",
+  "expected_note": "sql-joins-inner-left-right-full-database-indexing-b-tree-vs-"
+ },
+ {
+  "question": "What is a database index and why use a B-tree?",
+  "expected_note": "sql-joins-inner-left-right-full-database-indexing-b-tree-vs-"
+ },
+ {
+  "question": "Explain useEffect in React",
+  "expected_note": "react-hooks-usestate-useeffect-useref-usememo-fiber-reconcil"
+ },
+ {
+  "question": "When should I use useMemo?",
+  "expected_note": "react-hooks-usestate-useeffect-useref-usememo-fiber-reconcil"
+ },
+ {
+  "question": "What is the Node.js event loop?",
+  "expected_note": "node-js-event-loop-asynchronous-non-blocking-i-o-libuv-archi"
+ },
+ {
+  "question": "Explain the CAP theorem",
+  "expected_note": "system-design-cap-theorem-distributed-caching-redis-horizont"
+ },
+ {
+  "question": "How does Redis caching help scaling?",
+  "expected_note": "system-design-cap-theorem-distributed-caching-redis-horizont"
+ },
+ {
+  "question": "Process vs thread",
+  "expected_note": "operating-systems-processes-vs-threads-deadlocks-tcp-3-way-h"
+ },
+ {
+  "question": "What are the conditions for deadlock?",
+  "expected_note": "operating-systems-processes-vs-threads-deadlocks-tcp-3-way-h"
+ },
+ {
+  "question": "What is retrieval augmented generation?",
+  "expected_note": "retrieval-augmented-generation-rag-vector-embeddings-llm-gro"
+ },
+ {
+  "question": "What is Docker used for?",
+  "expected_note": "docker-containerization-ci-cd-pipelines-git-workflows"
+ },
+ {
+  "question": "What is 3NF in DBMS?",
+  "expected_note": "dbms-normalization-acid-transactions"
+ },
+ {
+  "question": "Explain ACID properties",
+  "expected_note": "dbms-normalization-acid-transactions"
+ },
+ {
+  "question": "WHERE vs HAVING in SQL",
+  "expected_note": "sql-group-by-having-window-functions"
+ },
+ {
+  "question": "How do window functions like RANK work?",
+  "expected_note": "sql-group-by-having-window-functions"
+ },
+ {
+  "question": "TCP vs UDP",
+  "expected_note": "computer-networks-osi-tcp-udp-http-dns"
+ },
+ {
+  "question": "What happens when you type a URL in the browser?",
+  "expected_note": "computer-networks-osi-tcp-udp-http-dns"
+ },
+ {
+  "question": "What is virtual memory and paging?",
+  "expected_note": "os-memory-paging-scheduling"
+ },
+ {
+  "question": "Explain round robin scheduling",
+  "expected_note": "os-memory-paging-scheduling"
+ },
+ {
+  "question": "How do I reverse a linked list?",
+  "expected_note": "linked-lists-stacks-queues"
+ },
+ {
+  "question": "Stack vs queue",
+  "expected_note": "linked-lists-stacks-queues"
+ },
+ {
+  "question": "What does O(n log n) mean?",
+  "expected_note": "big-o-complexity-analysis"
+ },
+ {
+  "question": "Difference between 401 and 403 status codes",
+  "expected_note": "rest-api-http-methods-status-codes"
+ },
+ {
+  "question": "What is a closure in JavaScript?",
+  "expected_note": "javascript-closures-promises-async"
+ },
+ {
+  "question": "Interface vs abstract class in Java",
+  "expected_note": "java-core-oop-collections"
+ },
+ {
+  "question": "Merge vs rebase in git",
+  "expected_note": "git-branching-merge-rebase"
+ },
+ {
+  "question": "What is overfitting?",
+  "expected_note": "machine-learning-basics-metrics"
+ },
+ {
+  "question": "Precision vs recall",
+  "expected_note": "machine-learning-basics-metrics"
+ },
+ {
+  "question": "How should I answer tell me about yourself?",
+  "expected_note": "hr-behavioral-star-method"
+ },
+ {
+  "question": "What is the STAR method?",
+  "expected_note": "hr-behavioral-star-method"
+ },
+ {
+  "question": "How do I bake a chocolate cake?",
+  "expected_note": null
+ },
+ {
+  "question": "What is the capital of France?",
+  "expected_note": null
+ },
+ {
+  "question": "Who won the cricket world cup in 2011?",
+  "expected_note": null
+ },
+ {
+  "question": "Explain photosynthesis",
+  "expected_note": null
+ },
+ {
+  "question": "What is the best movie of all time?",
+  "expected_note": null
+ },
+ {
+  "question": "How do I fix a flat bicycle tyre?",
+  "expected_note": null
+ },
+ {
+  "question": "What's the weather like in Hyderabad?",
+  "expected_note": null
+ },
+ {
+  "question": "Recommend a good biryani recipe",
+  "expected_note": null
+ },
+ {
+  "question": "Who wrote Hamlet?",
+  "expected_note": null
+ },
+ {
+  "question": "How do volcanoes form?",
+  "expected_note": null
+ }
+]

@@ -9,7 +9,7 @@ export default function AuthGate({ onOpenAuth, featureName = "Platform Features"
     { name: "30-Min AI Mock Interview", icon: Video, desc: "Live webcam & mic technical simulation based on your JD and Resume." },
     { name: "Production RAG AI Tutor", icon: Brain, desc: "Multi-resource vector search across CS, DSA, Systems, and DevOps." },
     { name: "AI Focus Mode & Guardian", icon: Flame, desc: "Smart Pomodoro study timer with AI head-turn tracking & distraction buzzer." },
-    { name: "Dynamic Career Readiness Tracker", icon: Sparkles, desc: "XGBoost ML readiness scoring & SHAP feature attribution." },
+    { name: "Dynamic Career Readiness Tracker", icon: Sparkles, desc: "Placement readiness score that shows exactly what each part adds." },
     { name: "AI Resume & ATS Analyzer", icon: FileText, desc: "Keyword optimization and metric-driven bullet rewrite engine." },
     { name: "Mental Wellbeing Sanctuary", icon: HeartPulse, desc: "Clinical burnout predictor, daily mood journal & Mental Guru counselor." }
   ];
