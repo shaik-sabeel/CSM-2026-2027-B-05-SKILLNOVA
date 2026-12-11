@@ -1,9 +1,29 @@
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import React, { useState } from 'react';
 import { 
   Brain, Send, BookOpen, Sparkles, CheckCircle2, 
   Tag, Terminal, Volume2, VolumeX, Copy, Check, ExternalLink, Zap
 } from 'lucide-react';
 import api from '../services/api';
+
+const MD = {
+  h1: (p) => <h3 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
+  h2: (p) => <h3 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
+  h3: (p) => <h4 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
+  h4: (p) => <h5 className="text-xs font-bold text-indigo-300 mt-2 mb-1" {...p} />,
+  p: (p) => <p className="text-slate-200 text-xs leading-relaxed my-1.5" {...p} />,
+  strong: (p) => <strong className="text-white font-semibold" {...p} />,
+  ul: (p) => <ul className="list-disc pl-5 space-y-1 text-xs text-slate-200 my-1.5" {...p} />,
+  ol: (p) => <ol className="list-decimal pl-5 space-y-1 text-xs text-slate-200 my-1.5" {...p} />,
+  li: (p) => <li className="leading-relaxed" {...p} />,
+  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-sky-400 underline">{children}</a>,
+  code: (p) => <code className="bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[11px] text-sky-200 font-mono" {...p} />,
+  table: (p) => <div className="overflow-x-auto my-2"><table className="text-[11px] border-collapse w-full" {...p} /></div>,
+  th: (p) => <th className="border border-slate-700 bg-slate-800 px-2 py-1 text-left text-slate-100" {...p} />,
+  td: (p) => <td className="border border-slate-800 px-2 py-1 text-slate-200 align-top" {...p} />,
+  blockquote: (p) => <blockquote className="border-l-2 border-amber-500/50 pl-3 text-amber-100 text-xs my-2" {...p} />,
+};
 
 function FormattedMessage({ text }) {
   const [copiedIdx, setCopiedIdx] = useState(null);
@@ -61,46 +81,13 @@ function FormattedMessage({ text }) {
             </div>
           );
         } else {
-          const paragraphs = part.split('\n\n');
-          return (
-            <div key={idx} className="space-y-2">
-              {paragraphs.map((p, pIdx) => {
-                if (p.startsWith('### ')) {
-                  return (
-                    <h4 key={pIdx} className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1">
-                      {p.replace('### ', '')}
-                    </h4>
-                  );
-                }
-                if (p.startsWith('#### ')) {
-                  return (
-                    <h5 key={pIdx} className="text-xs font-bold text-indigo-300 mt-2 mb-1">
-                      {p.replace('#### ', '')}
-                    </h5>
-                  );
-                }
-                if (p.startsWith('💡 ')) {
-                  return (
-                    <div key={pIdx} className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs my-2 font-medium">
-                      {p}
-                    </div>
-                  );
-                }
-                if (p.startsWith('🎯 ') || p.startsWith('🤔 ')) {
-                  return (
-                    <div key={pIdx} className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-200 text-xs my-2 font-medium">
-                      {p}
-                    </div>
-                  );
-                }
-                return (
-                  <p key={pIdx} className="whitespace-pre-wrap text-slate-200 text-xs leading-relaxed">
-                    {p}
-                  </p>
-                );
-              })}
-            </div>
-          );
+          // Text between code blocks: real Markdown (bold, lists, tables, inline code).
+          // react-markdown never renders raw HTML, so answers cannot inject scripts.
+          return part.trim() ? (
+            <ReactMarkdown key={idx} remarkPlugins={[remarkGfm]} components={MD}>
+              {part.replace(/【(\d+)】/g, '[$1]')}
+            </ReactMarkdown>
+          ) : null;
         }
       })}
     </div>
@@ -111,15 +98,8 @@ export default function AITutor({ user }) {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: '### 🚀 Welcome to your Skill Nova RAG-Grounded AI Tutor\n\nI am connected to Skill Nova Student Eco\'s multi-domain knowledge corpus spanning Algorithms, Recursion, Object-Oriented Programming, Databases, Python, React, System Design, Operating Systems, Machine Learning, and DevOps.\n\nAsk me any technical question, viva dilemma, or coding problem. I will vectorize your query, retrieve verified technical chunks, and synthesize grounded responses with production code, time/space complexity breakdowns, and authoritative citations!',
-      citations: [
-        { 
-          source: 'MIT OpenCourseWare & Meta AI Research', 
-          topic: 'Computer Science Architecture & RAG Retrieval', 
-          relevance_match: '100% Match',
-          url: 'https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/' 
-        }
-      ]
+      text: '### 👋 Welcome to the Skill Nova AI Tutor\n\nAsk me about **DSA, OOP, Python, Java, JavaScript, React, Node.js, SQL & DBMS, Operating Systems, Computer Networks, System Design, Git, Machine Learning** or **HR interviews**.\n\nI first look up the course notes, then answer **from those notes** and show which notes I used. If your question is not in the notes, I will tell you.\n\nModes: **Deep Dive** explains fully, **Socratic Mentor** guides you with questions, **Quick Revision** gives key points.',
+      citations: []
     }
   ]);
   const [input, setInput] = useState('');
@@ -193,16 +173,17 @@ export default function AITutor({ user }) {
         citations: res.data.citations,
         grounded: res.data.grounded,
         top_topic: res.data.top_topic,
-        domain: res.data.domain
+        domain: res.data.domain,
+        engine: res.data.engine,
+        followUps: res.data.follow_up_questions || []
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
-      console.error('Tutor chat error:', err);
       setMessages((prev) => [
         ...prev,
         {
           sender: 'ai',
-          text: '⚠️ Unable to connect to RAG Tutor API. Please ensure the backend microservices are active on localhost.',
+          text: '⚠️ The tutor could not answer right now. Please try again in a moment.',
           citations: []
         }
       ]);
@@ -224,10 +205,10 @@ export default function AITutor({ user }) {
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
               <span>Skill Nova RAG AI Tutor</span>
               <span className="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold">
-                TF-IDF + Cosine Retrieval
+                Notes search + AI answers
               </span>
             </h3>
-            <span className="text-[11px] text-slate-400">Multi-Resource Vector Search • Grounded Academic & Industry Citations</span>
+            <span className="text-[11px] text-slate-400">Answers come from the course notes, with sources. If something is not in the notes, it says so.</span>
           </div>
         </div>
 
@@ -292,7 +273,7 @@ export default function AITutor({ user }) {
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <span className="text-[10px] text-sky-400 font-bold uppercase tracking-wider flex items-center space-x-1">
                     <Sparkles className="h-3 w-3" />
-                    <span>RAG Verified Grounding</span>
+                    <span>AI Tutor</span>
                   </span>
                   <button
                     onClick={() => handleSpeechToggle(msg.text)}
@@ -314,10 +295,45 @@ export default function AITutor({ user }) {
                 </div>
               )}
 
+              {msg.sender === 'ai' && msg.engine && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {msg.grounded ? (
+                    <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-2 py-0.5">
+                      From your course notes
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-full px-2 py-0.5">
+                      Not in the course notes: check this with your textbook
+                    </span>
+                  )}
+                  {msg.engine === 'notes' && (
+                    <span className="text-[10px] text-slate-400 bg-slate-800 border border-slate-700 rounded-full px-2 py-0.5">
+                      AI writing is off: showing the note itself
+                    </span>
+                  )}
+                </div>
+              )}
+
               {msg.sender === 'user' ? (
                 <div className="whitespace-pre-wrap font-medium">{msg.text}</div>
               ) : (
                 <FormattedMessage text={msg.text} />
+              )}
+
+              {msg.followUps && msg.followUps.length > 0 && (
+                <div className="pt-3 flex flex-wrap gap-2" aria-label="Suggested follow-up questions">
+                  {msg.followUps.map((q, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleSend(null, q)}
+                      className="text-[11px] text-sky-200 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 rounded-full px-3 py-1 text-left disabled:opacity-50"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
               )}
               
               {/* Grounded Citations Display */}
@@ -325,7 +341,7 @@ export default function AITutor({ user }) {
                 <div className="pt-3 border-t border-slate-800 space-y-1.5">
                   <span className="text-[10px] text-sky-400 font-bold uppercase tracking-wider block flex items-center space-x-1">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Retrieved Authoritative Resources:</span>
+                    <span>Sources used:</span>
                   </span>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {msg.citations.map((c, i) => (

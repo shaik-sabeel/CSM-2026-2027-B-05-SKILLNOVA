@@ -205,7 +205,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
       {/* Primary Metrics Row: Placement Readiness & Wellbeing Status */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
-        {/* Placement Readiness Score Gauge & SHAP Explainability */}
+        {/* Placement Readiness Score and the points each factor adds */}
         <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 shadow-lg space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
@@ -233,8 +233,8 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
 
           <div className="space-y-2.5 pt-2 border-t border-slate-700/60">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-              <span>SHAP Feature Attribution Breakdown</span>
-              <span className="text-sky-400 font-normal">XGBoost ML Model</span>
+              <span>What makes up your score</span>
+              <span className="text-sky-400 font-normal" title="Skills 35%, interviews 25%, resume 15%, consistency 15%, projects 10%. Wellbeing is never part of this score.">Weighted score · points per factor</span>
             </div>
             <div className="space-y-2">
               {Object.entries(readiness.shap_feature_importance).map(([feature, val]) => (
