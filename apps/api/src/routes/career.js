@@ -50,7 +50,7 @@ router.post('/tutor/chat', validate(tutorSchema), ah(async (req, res) => {
 }));
 
 router.post('/resume/analyze', validate(resumeSchema), ah(async (req, res) => {
-  const result = await callAi('/ai/resume/analyze', req.body, 'Resume analyser');
+  const result = await callAi('/ai/resume/analyze', req.body, 'Resume analyser', { timeout: 60000 });
   await prisma.$transaction([
     prisma.resumeAnalysis.create({
       data: { userId: req.user.id, atsScore: result.ats_score ?? 0, jdMatch: result.jd_match_percent ?? 0, result },

@@ -23,3 +23,12 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+
+/* Resume builder: "Download PDF" prints only the resume preview. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body * { visibility: hidden !important; }
+  #resume-print, #resume-print * { visibility: visible !important; }
+  #resume-print { position: absolute; left: 0; top: 0; width: 100%; padding: 0 !important; }
+  body { background: #fff !important; }
+}

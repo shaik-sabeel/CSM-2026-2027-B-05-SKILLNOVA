@@ -61,6 +61,7 @@ model User {
   authTokens AuthToken[]
   reviews    TopicReview[]
   codingRuns CodingSubmission[]
+  resumeProfile ResumeProfile?
 }
 
 enum AuthTokenType {
@@ -207,4 +208,13 @@ model CodingSubmission {
   createdAt DateTime @default(now())
 
   @@index([userId, problemId])
+}
+
+// Resume builder: the student's resume as structured data (one per student).
+model ResumeProfile {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  updatedAt DateTime @updatedAt
 }

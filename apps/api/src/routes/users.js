@@ -65,12 +65,14 @@ router.post('/password', validate(passwordSchema), ah(async (req, res) => {
 // "Download my data" (India DPDP Act 2023: right to access).
 router.get('/me/export', ah(async (req, res) => {
   const id = req.user.id;
-  const [roadmaps, checkIns, interviews, resumes, quizzes] = await Promise.all([
+  const [roadmaps, checkIns, interviews, resumes, quizzes, resumeProfile, coding] = await Promise.all([
     prisma.roadmap.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.checkIn.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.interviewResult.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.resumeAnalysis.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.quizAttempt.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
+    prisma.resumeProfile.findUnique({ where: { userId: id } }),
+    prisma.codingSubmission.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
   ]);
   const strip = ({ userId, ...rest }) => rest;
   const file = {
@@ -82,6 +84,8 @@ router.get('/me/export', ah(async (req, res) => {
     interviewResults: interviews.map(strip),
     resumeAnalyses: resumes.map(strip),
     quizAttempts: quizzes.map(strip),
+    resumeBuilder: resumeProfile?.data ?? null,
+    codingSubmissions: coding.map(strip),
   };
   const day = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Disposition', `attachment; filename="skillnova-my-data-${day}.json"`);
