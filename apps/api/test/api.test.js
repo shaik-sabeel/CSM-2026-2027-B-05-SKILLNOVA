@@ -169,11 +169,6 @@ describe('career tools', () => {
     expect(await prisma.interviewResult.count({ where: { userId: user.id } })).toBe(1);
   });
 
-  it('rejects a quiz score above the total', async () => {
-    const { auth } = await makeUser();
-    expect((await api().post('/api/quizzes/attempts').set(auth).send({ topic: 'sql', score: 3, total: 2 })).status).toBe(400);
-    expect((await api().post('/api/quizzes/attempts').set(auth).send({ topic: 'sql', score: 2, total: 2 })).status).toBe(201);
-  });
 });
 
 describe('gamification', () => {

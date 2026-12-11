@@ -59,6 +59,7 @@ model User {
   resumes    ResumeAnalysis[]
   quizzes    QuizAttempt[]
   authTokens AuthToken[]
+  reviews    TopicReview[]
 }
 
 enum AuthTokenType {
@@ -140,13 +141,53 @@ model ResumeAnalysis {
 }
 
 model QuizAttempt {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  topic     String
-  score     Int
-  total     Int
-  createdAt DateTime @default(now())
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic       String // display name, e.g. "Operating Systems"
+  topicKey    String    @default("") // normalised, e.g. "operating systems"
+  difficulty  String    @default("intermediate")
+  score       Int       @default(0)
+  total       Int
+  questionIds Json? // the questions served, in order
+  details     Json? // per question: chosen, correct
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
 
   @@index([userId, topic])
+  @@index([userId, topicKey, completedAt])
+}
+
+// Shared question bank: questions written once by the AI and reused, so most
+// quizzes need no AI call. The correct answer never leaves the server before grading.
+model QuizQuestion {
+  id          String   @id @default(uuid())
+  topicKey    String
+  difficulty  String
+  question    String
+  options     Json // 4 strings, already shuffled
+  answer      Int
+  explanation String
+  source      String   @default("ai") // ai | bank
+  createdAt   DateTime @default(now())
+
+  @@unique([topicKey, difficulty, question])
+  @@index([topicKey, difficulty])
+}
+
+// Spaced revision per student and topic (Leitner-style: 1, 2, 4, 8... days).
+model TopicReview {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicKey     String
+  topic        String
+  intervalDays Int      @default(1)
+  streak       Int      @default(0)
+  lastScorePct Int      @default(0)
+  dueAt        DateTime
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, topicKey])
+  @@index([userId, dueAt])
 }

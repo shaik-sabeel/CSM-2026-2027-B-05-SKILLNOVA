@@ -31,15 +31,6 @@ const evaluateSchema = z.object({
   role: z.string().max(80).optional(),
   target_jd: text(20000),
 });
-const quizSchema = z.object({
-  topic: z.string().trim().min(1, 'enter a topic').max(80),
-  difficulty: z.enum(['beginner', 'intermediate', 'advanced']).default('intermediate'),
-});
-const attemptSchema = z.object({
-  topic: z.string().trim().min(1).max(80),
-  score: z.number().int().min(0),
-  total: z.number().int().min(1).max(200),
-}).refine(v => v.score <= v.total, { message: 'score cannot be more than total', path: ['score'] });
 const resourcesSchema = z.object({ queries: z.array(z.string().trim().min(1).max(200)).min(1).max(10) });
 const repoSchema = z.object({ repo_url: z.string().trim().min(1, 'paste a GitHub link').max(300) });
 
@@ -68,20 +59,6 @@ router.post('/interview/evaluate', validate(evaluateSchema), ah(async (req, res)
     data: { userId: req.user.id, question: req.body.question, score: Number(result.overall_score) || 0, result },
   });
   res.json(result);
-}));
-
-router.post('/quizzes/generate', validate(quizSchema), ah(async (req, res) => {
-  res.json(await callAi('/ai/quiz/generate', req.body, 'Quiz generator'));
-}));
-
-// Saves a finished quiz so mastery can be tracked.
-router.post('/quizzes/attempts', validate(attemptSchema), ah(async (req, res) => {
-  const row = await prisma.quizAttempt.create({ data: { userId: req.user.id, ...req.body } });
-  res.status(201).json(row);
-}));
-
-router.get('/quizzes/attempts', ah(async (req, res) => {
-  res.json(await prisma.quizAttempt.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'asc' } }));
 }));
 
 router.post('/resources/resolve', validate(resourcesSchema), ah(async (req, res) => {

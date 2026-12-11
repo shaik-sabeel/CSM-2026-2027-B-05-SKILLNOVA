@@ -11,6 +11,7 @@ import wellbeingRoutes from './routes/wellbeing.js';
 import careerRoutes from './routes/career.js';
 import dashboardRoutes from './routes/dashboard.js';
 import counsellorRoutes from './routes/counsellor.js';
+import quizRoutes from './routes/quizzes.js';
 
 /** Build the Express app (kept separate from listen() so tests can use it). */
 export function createApp() {
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api', requireAuth);
   app.use('/api/users', userRoutes);
   app.use('/api/roadmaps', roadmapRoutes);
+  app.use('/api/quizzes', quizRoutes);
   app.use('/api/planner', replanRouter);
   app.use('/api/counsellor', requireRole('COUNSELLOR'), counsellorRoutes);
   app.use('/api', wellbeingRoutes);

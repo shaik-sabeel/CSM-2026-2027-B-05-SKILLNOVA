@@ -27,7 +27,7 @@ from models.wellbeing_analyzer import calculate_wellbeing_index, STRESS_ASSESSME
 from models.safety_layer import check_crisis_safety_ensemble
 from models.adaptive_planner import adapt_roadmap_for_wellbeing
 from models.readiness_predictor import predict_placement_readiness
-from models.quiz_generator import generate_dynamic_quiz
+from models.quiz_generator import generate_dynamic_quiz, NotATopic
 from models.repo_interviewer import analyze_github_repo
 from models.burnout_predictor import predict_burnout_risk
 from models.job_pulse import analyze_job_market_pulse
@@ -110,8 +110,10 @@ class ReadinessReq(BaseModel):
     study_consistency: float = 0.0
 
 class QuizGenReq(BaseModel):
-    topic: str
+    topic: str = Field(..., min_length=1, max_length=80)
     difficulty: str = "intermediate"
+    count: int = Field(5, ge=1, le=10)
+    avoid: Optional[List[str]] = None
 
 class RepoReq(BaseModel):
     repo_url: str
@@ -205,7 +207,10 @@ def evaluate_interview(req: InterviewEvalReq):
 
 @app.post("/ai/quiz/generate")
 def create_quiz(req: QuizGenReq):
-    return generate_dynamic_quiz(req.topic, req.difficulty)
+    try:
+        return generate_dynamic_quiz(req.topic, req.difficulty, req.count, req.avoid)
+    except NotATopic as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/ai/wellbeing/schema")
 def get_wellbeing_schema():
