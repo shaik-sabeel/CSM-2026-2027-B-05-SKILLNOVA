@@ -5,6 +5,7 @@ import api from '../services/api';
 export default function CounsellorDashboard() {
   const [cohortData, setCohortData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchCohortMetrics();
@@ -15,20 +16,19 @@ export default function CounsellorDashboard() {
     try {
       const res = await api.get('/counsellor/cohort');
       setCohortData(res.data);
+      setError(null);
     } catch (err) {
       console.error('Failed to fetch counsellor cohort metrics:', err);
+      setError(err.response?.data?.error || 'Could not load cohort data. Is the API running?');
     } finally {
       setLoading(false);
     }
   };
 
-  const data = cohortData || {
-    cohort_total: 60,
-    wellbeing_bands: { Green: 42, Amber: 14, Red: 4 },
-    consented_alerts: [
-      { id: 'a-1', userName: 'Alex Student', date: new Date().toISOString(), band: 'Red', support_triggered: true }
-    ]
-  };
+  // Real data only: no sample numbers or sample crisis alerts when the API fails.
+  const data = cohortData || { cohort_total: 0, assessed_students: 0, wellbeing_bands: null, consented_alerts: [] };
+  const bands = data.wellbeing_bands;
+  const shown = (n) => (bands ? n : '—');
 
   return (
     <div className="space-y-6">
@@ -59,6 +59,15 @@ export default function CounsellorDashboard() {
         </p>
       </div>
 
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/40 text-red-300 text-xs rounded-xl p-3">{error}</div>
+      )}
+      {!error && cohortData && !bands && (
+        <div className="bg-slate-800/90 border border-slate-600 text-slate-300 text-xs rounded-xl p-3">
+          Only {data.assessed_students} student(s) have checked in. The band breakdown appears once at least {data.k_anonymity_threshold ?? 5} have, so no one can be identified.
+        </div>
+      )}
+
       {/* Cohort Heatmap Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
@@ -67,7 +76,7 @@ export default function CounsellorDashboard() {
             <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Green Band (Stable)</span>
             <CheckCircle2 className="h-5 w-5 text-emerald-400" />
           </div>
-          <span className="text-3xl font-extrabold text-white">{data.wellbeing_bands.Green}</span>
+          <span className="text-3xl font-extrabold text-white">{shown(bands?.Green)}</span>
           <p className="text-[11px] text-slate-400">Students maintaining healthy study balance.</p>
         </div>
 
@@ -76,7 +85,7 @@ export default function CounsellorDashboard() {
             <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Amber Band (Watch)</span>
             <AlertTriangle className="h-5 w-5 text-amber-400" />
           </div>
-          <span className="text-3xl font-extrabold text-white">{data.wellbeing_bands.Amber}</span>
+          <span className="text-3xl font-extrabold text-white">{shown(bands?.Amber)}</span>
           <p className="text-[11px] text-slate-400">Workload reduced by 30% via adaptive planner.</p>
         </div>
 
@@ -85,7 +94,7 @@ export default function CounsellorDashboard() {
             <span className="text-xs font-bold text-red-400 uppercase tracking-wider">Red Band (Support)</span>
             <HeartPulse className="h-5 w-5 text-red-400" />
           </div>
-          <span className="text-3xl font-extrabold text-white">{data.wellbeing_bands.Red}</span>
+          <span className="text-3xl font-extrabold text-white">{shown(bands?.Red)}</span>
           <p className="text-[11px] text-slate-400">Students flagged for high stress / crisis escalation check.</p>
         </div>
 

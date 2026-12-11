@@ -170,7 +170,10 @@ def evaluate_interview_response_rag(
     pace_score = 5 if (110 <= wpm <= 160) else (4 if (90 <= wpm <= 180) else 3)
 
     overall_score = round(((tech_depth * 1.5) + (star_rating * 1.0) + (clarity_score * 1.0) + (pace_score * 0.5)) / 4.0 * 20, 1)
-    overall_score = min(98.0, max(40.0, overall_score))
+    # Very short answers can't show depth, STAR or pacing; don't hand them 40-50%.
+    if word_count < 15:
+        overall_score = round(min(overall_score, word_count * 2.0), 1)
+    overall_score = min(98.0, max(0.0, overall_score))
 
     # Construct actionable feedback
     feedback = []

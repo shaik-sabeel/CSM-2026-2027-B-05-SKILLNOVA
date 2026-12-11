@@ -12,6 +12,11 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const PYTHON_AI_URL = process.env.PYTHON_AI_URL || 'http://127.0.0.1:8000';
 const JWT_SECRET = process.env.JWT_SECRET || 'courseconnect_super_secret_jwt_key_2026';
+if (!process.env.JWT_SECRET) {
+  console.warn('WARNING: JWT_SECRET is not set; using the public demo secret. Set JWT_SECRET in apps/api/.env before deploying.');
+}
+// Fewer than this many students in a group and the counsellor sees no breakdown (k-anonymity).
+const K_ANONYMITY = 5;
 
 app.use(cors());
 app.use(express.json());
@@ -59,7 +64,10 @@ const authorizeRoles = (...allowedRoles) => {
 // --- Auth Endpoints ---
 
 app.post('/api/auth/register', (req, res) => {
-  const { name, email, password, role = 'student', targetRole = 'Software Engineer' } = req.body;
+  const { name, email, password, targetRole = 'Software Engineer' } = req.body || {};
+  // Anyone could sign up as a counsellor by adding "role":"counsellor" to the request.
+  // Self sign-up is always a student; counsellor accounts are created by an admin.
+  const role = 'student';
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
@@ -110,7 +118,10 @@ app.post('/api/auth/register', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
   const user = inMemoryStore.users.find(u => u.email.toLowerCase() === email.toLowerCase());
   if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
     return res.status(401).json({ error: 'Invalid email or password' });
@@ -351,7 +362,7 @@ app.patch('/api/roadmaps/:id/topics/:tid', optionalAuth, (req, res) => {
   const { status } = req.body;
   const userId = req.user?.id || 'u-guest';
 
-  const roadmap = inMemoryStore.roadmaps.find(r => r.id === id && (r.userId === userId || userId === 'u-guest'));
+  const roadmap = inMemoryStore.roadmaps.find(r => r.id === id && r.userId === userId);
   if (!roadmap) return res.status(404).json({ error: 'Roadmap not found' });
 
   let updated = false;
@@ -393,7 +404,7 @@ app.patch('/api/roadmaps/:id/phases/:pnum/select-project', optionalAuth, (req, r
   const { project_id } = req.body;
   const userId = req.user?.id || 'u-guest';
 
-  const roadmap = inMemoryStore.roadmaps.find(r => r.id === id && (r.userId === userId || userId === 'u-guest'));
+  const roadmap = inMemoryStore.roadmaps.find(r => r.id === id && r.userId === userId);
   if (!roadmap) return res.status(404).json({ error: 'Roadmap not found' });
 
   const phase = roadmap.phases.find(p => p.phase_num === Number(pnum));
@@ -430,7 +441,9 @@ app.post('/api/wellbeing/analyze', optionalAuth, async (req, res) => {
       sleep_hours: req.body.sleep_hours || 7.5,
       journal_text: req.body.journal_text || '',
       wellbeing_analysis: response.data,
-      safety_eval: { is_crisis: false }
+      // The AI service now runs the crisis check on the journal; keep its result
+      // so the counsellor alert list and the dashboard see it.
+      safety_eval: response.data.safety_eval || { is_crisis: !!response.data.is_crisis }
     };
     inMemoryStore.checkins.push(checkin);
 
@@ -572,6 +585,19 @@ app.post('/api/readiness/predict', optionalAuth, async (req, res) => {
   }
 });
 
+app.post('/api/planner/replan', optionalAuth, async (req, res) => {
+  try {
+    const response = await axios.post(`${PYTHON_AI_URL}/ai/planner/replan`, req.body);
+    // Save the adjusted plan over the student's stored copy so it survives a reload.
+    const userId = req.user?.id || 'u-guest';
+    const idx = inMemoryStore.roadmaps.findIndex(r => r.id === req.body?.roadmap?.id && r.userId === userId);
+    if (idx >= 0) inMemoryStore.roadmaps[idx] = { ...inMemoryStore.roadmaps[idx], ...response.data };
+    res.json(response.data);
+  } catch (err) {
+    res.status(500).json({ error: 'Adaptive planner error' });
+  }
+});
+
 // --- USP Proxies ---
 
 app.post('/api/repo/analyze', optionalAuth, async (req, res) => {
@@ -579,6 +605,7 @@ app.post('/api/repo/analyze', optionalAuth, async (req, res) => {
     const response = await axios.post(`${PYTHON_AI_URL}/ai/repo/analyze`, req.body);
     res.json(response.data);
   } catch (err) {
+    if (err.response?.status === 400) return res.status(400).json({ error: err.response.data?.detail || 'Invalid repository link' });
     res.status(500).json({ error: 'Repo interviewer error' });
   }
 });
@@ -603,34 +630,45 @@ app.post('/api/jobpulse/analyze', optionalAuth, async (req, res) => {
 
 // --- Dynamic Counsellor Cohort Analytics Endpoint ---
 
-app.get('/api/counsellor/cohort', optionalAuth, (req, res) => {
-  const totalStudents = inMemoryStore.users.filter(u => u.role === 'student').length;
-  
-  let greenCount = 0, amberCount = 0, redCount = 0;
+app.get('/api/counsellor/cohort', authenticateToken, authorizeRoles('counsellor', 'admin'), (req, res) => {
+  const students = inMemoryStore.users.filter(u => u.role === 'student');
+  const studentIds = new Set(students.map(u => u.id));
+
+  // Each student's latest check-in only, so one person checking in ten times
+  // is not counted as ten students.
+  const latestByUser = new Map();
   inMemoryStore.checkins.forEach(c => {
-    const band = c.wellbeing_analysis?.band;
-    if (band === 'Green') greenCount++;
-    else if (band === 'Amber') amberCount++;
-    else if (band === 'Red') redCount++;
+    if (studentIds.has(c.userId)) latestByUser.set(c.userId, c);
   });
 
+  const bands = { Green: 0, Amber: 0, Red: 0 };
+  latestByUser.forEach(c => {
+    const band = c.wellbeing_analysis?.band;
+    if (band in bands) bands[band]++;
+  });
+
+  const assessed = latestByUser.size;
+  const meetsK = assessed >= K_ANONYMITY;
+
+  // Crisis alerts name a student only if that student agreed to counsellor sharing.
   const alerts = inMemoryStore.checkins
-    .filter(c => c.safety_eval?.is_crisis)
-    .map(c => ({ 
-      id: c.id, 
-      userName: c.userName || 'Student', 
-      date: c.date, 
-      band: c.wellbeing_analysis?.band, 
-      support_triggered: true 
+    .filter(c => c.safety_eval?.is_crisis && studentIds.has(c.userId))
+    .filter(c => inMemoryStore.users.find(u => u.id === c.userId)?.consent?.counsellorShare)
+    .map(c => ({
+      id: c.id,
+      userName: c.userName || 'Student',
+      date: c.date,
+      band: c.wellbeing_analysis?.band,
+      support_triggered: true
     }));
 
   res.json({
-    cohort_total: Math.max(totalStudents, 5),
-    wellbeing_bands: {
-      Green: Math.max(greenCount, 3),
-      Amber: Math.max(amberCount, 1),
-      Red: redCount
-    },
+    cohort_total: students.length,
+    assessed_students: assessed,
+    k_anonymity_threshold: K_ANONYMITY,
+    k_anonymity_met: meetsK,
+    // Below the threshold the breakdown could identify people, so it is withheld.
+    wellbeing_bands: meetsK ? bands : null,
     consented_alerts: alerts
   });
 });

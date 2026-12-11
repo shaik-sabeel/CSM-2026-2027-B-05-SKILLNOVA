@@ -1,4 +1,5 @@
 import json
+import random
 from typing import List, Dict, Any
 
 TOPIC_QUIZ_BANK = {
@@ -79,6 +80,15 @@ def generate_dynamic_quiz(topic: str, difficulty: str = "intermediate") -> Dict[
                 "explanation": "Profiling and empirical latency measurement are essential steps to locate and resolve execution bottlenecks."
             }
         ]
+
+    # Shuffle each question's options (the bank stores the right one first) and
+    # point "answer" at its new place, so the correct choice is not always A.
+    shuffled = []
+    for q in questions:
+        order = list(range(len(q["options"])))
+        random.shuffle(order)
+        shuffled.append({**q, "options": [q["options"][i] for i in order], "answer": order.index(q["answer"])})
+    questions = shuffled
 
     return {
         "topic": topic.title(),

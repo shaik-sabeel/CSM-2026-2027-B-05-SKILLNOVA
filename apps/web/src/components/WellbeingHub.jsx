@@ -479,6 +479,7 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
         setWbiBand(res.data.band);
         if (res.data.dashboard) setDashCharts(res.data.dashboard);
         if (res.data.breakdown?.journal_nlp) setJournalNLP(res.data.breakdown.journal_nlp);
+        if (res.data.is_crisis && res.data.safety_eval) setCrisisModal(res.data.safety_eval);
       }
     } catch (e) {
       console.error('Assessment error:', e);
@@ -516,6 +517,7 @@ export default function WellbeingHub({ wbiBand, setWbiBand, wbiScore, setWbiScor
         setWbiBand(res.data.band);
         const nlp = res.data.breakdown?.journal_nlp;
         if (nlp) setJournalNLP(nlp);
+        if (res.data.is_crisis && res.data.safety_eval) setCrisisModal(res.data.safety_eval);
         if (res.data.dashboard) setDashCharts(res.data.dashboard);
 
         // Add to persistent journal entries

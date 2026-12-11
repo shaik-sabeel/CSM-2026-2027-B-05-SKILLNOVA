@@ -105,7 +105,7 @@ export default function RoadmapView({ wbiBand, user }) {
     if (!roadmap) return;
     setLoading(true);
     try {
-      const res = await api.post('http://127.0.0.1:8000/ai/planner/replan', {
+      const res = await api.post('/planner/replan', {
         roadmap: roadmap,
         wbi_score: 55.0,
         wbi_band: 'Amber'
