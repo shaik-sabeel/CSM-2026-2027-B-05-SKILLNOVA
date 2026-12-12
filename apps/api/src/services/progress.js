@@ -92,6 +92,11 @@ export async function studentProgress(user, now = new Date()) {
   const next = [];
   for (const a of soon) next.push({ kind: 'deadline', text: `Apply to ${a.company} (${a.role}) before ${dayKey(a.deadline)}`, tab: 'applications' });
   if (dueReviews.length) next.push({ kind: 'revision', text: `Revise ${dueReviews.slice(0, 3).join(', ')} (quiz due today)`, tab: 'quizzes' });
+  // The core idea: stress in the last week -> offer a lighter plan.
+  const lastCheck = checkIns[checkIns.length - 1];
+  if (roadmap && lastCheck && lastCheck.band !== 'Green' && now - lastCheck.createdAt < 7 * DAY && (roadmap.data?.load_mode || 'normal') === 'normal') {
+    next.push({ kind: 'wellbeing', text: `Your last check-in was ${lastCheck.band}: make your study plan lighter this week`, tab: 'roadmap' });
+  }
   if (rs.next) next.push({ kind: 'roadmap', text: `Next roadmap topic: ${rs.next}`, tab: 'roadmap' });
   else if (!roadmap) next.push({ kind: 'roadmap', text: 'Create a roadmap for the skill you want to learn', tab: 'roadmap' });
   if (!resume) next.push({ kind: 'resume', text: 'Check your resume against a job description', tab: 'resume' });

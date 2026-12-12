@@ -59,6 +59,8 @@ def _wbi_gauge(wbi: float, band: str) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 def _emotion_pie(journal_nlp: Dict[str, Any]) -> List[Dict[str, Any]]:
     scores = journal_nlp.get("emotion_scores", {})
+    if not scores:  # no journal entry: no emotion chart (never invented values)
+        return []
     return [
         {"name": "Stress",     "value": round(scores.get("stress", 0.2) * 100, 1), "fill": "#ef4444"},
         {"name": "Calm",       "value": round(scores.get("calm", 0.8) * 100, 1),   "fill": "#10b981"},
@@ -204,23 +206,20 @@ def generate_stress_dashboard(
     Returns a fully chart-ready JSON payload for the React Recharts dashboard,
     plus an authentic Matplotlib Python chart exported as base64 PNG.
     """
-    answers = assessment_answers or [1, 1, 1, 1, 1, 1]
-    nlp     = journal_nlp or {"emotion_scores": {"stress": 0.25, "calm": 0.75, "motivation": 0.6}}
+    # Only real data: no invented answers, emotions or history.
+    answers = assessment_answers or []
+    nlp     = journal_nlp or {"emotion_scores": {}}
     history = checkin_history or []
 
-    dimensions   = _dimension_breakdown(answers)
+    dimensions   = _dimension_breakdown(answers) if answers else []
     gauge        = _wbi_gauge(wbi_score, band)
     emotions     = _emotion_pie(nlp)
     trend        = build_history_trend(history)
     if not trend:
-        trend = [
-            {"day": "Day 1", "wbi": 25, "mood": 70, "band": "Green"},
-            {"day": "Day 2", "wbi": 35, "mood": 65, "band": "Amber"},
-            {"day": "Day 3", "wbi": wbi_score, "mood": 60, "band": band},
-        ]
+        trend = [{"day": "Today", "wbi": wbi_score, "mood": None, "band": band}]
 
     # Generate Matplotlib chart
-    python_chart_base64 = generate_python_matplotlib_chart(wbi_score, band, answers, trend)
+    python_chart_base64 = generate_python_matplotlib_chart(wbi_score, band, answers, trend) if answers else None
 
     # Identify top 2 at-risk dimensions
     sorted_dims  = sorted(dimensions, key=lambda d: d["stress"], reverse=True)

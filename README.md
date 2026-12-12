@@ -36,6 +36,17 @@
 ### HealthTech Core
 | Feature | How it works today |
 |---|---|
+| Stress check & PHQ-9 / GAD-7 | 6-question student stress check, plus the official PHQ-9 and GAD-7 screening questionnaires (published cut-offs; "symptoms", never a diagnosis). PHQ-9 item 9 (self-harm thoughts) always triggers the crisis response |
+| Wellbeing Index & history | 0–100 from the answers, mood and journal (only signals the student gave); history charts over 7/30/90 days from real check-ins |
+| Daily Journal | Local **RoBERTa GoEmotions** model (ONNX, runs on our server); journal text **encrypted at rest** (AES-256-GCM) |
+| Study load that adapts to stress | Latest check-in (last 7 days) → suggestion to make the roadmap lighter (70%, 2 rest days) or rest pace (50%, 3 rest days); progress kept; back to normal any time |
+| Crisis Safety Check | Rules + pattern families with negation guards, local emotion model, optional LLM judge (off by default). Any hit shows 24/7 helplines and creates a counsellor alert (named only with consent) |
+| Counsellor alert queue | New → Contacted → In progress → Resolved, notes, follow-up dates, history; overdue after 24 h; journal text never shown |
+| Appointments & chat | Counsellors offer times, students book (emails both ways); private student ↔ counsellor chat (encrypted, crisis-checked, "not for emergencies" notice) |
+| Mental Guru | Crisis check first (fixed safety reply); otherwise AI replies (Groq, only if the student agreed) with strict rules, or offline replies |
+| Counsellor dashboard | Real counts, band breakdown only from 5+ students (k-anonymity), unnamed signals, sessions and messages |
+
+---|---|
 | Stress Assessment | 6-question student stress check (0–24 points) |
 | Composite Wellbeing Index | 0–100 from the answers, mood and journal; only the signals the student gave are counted |
 | Daily Mood + Journal | Local **RoBERTa GoEmotions** model (ONNX, runs on our server; text is not sent out) |

@@ -53,6 +53,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:-Skill Nova <no-reply@skillnova.local>}
       # true when the site is served over HTTPS (it should be, on a real server)
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY in .env (see .env.example)}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      APP_TZ_OFFSET: ${APP_TZ_OFFSET:-+05:30}
     depends_on:
       db:
         condition: service_healthy

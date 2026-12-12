@@ -22,13 +22,13 @@ from models.interview_engine import ai_interview_flow, ai_evaluate_answer
 from models.transcribe import transcribe, TranscribeError
 from models.wellbeing_analyzer import calculate_wellbeing_index, STRESS_ASSESSMENT_QUESTIONS, score_assessment_questionnaire
 from models.safety_layer import check_crisis_safety_ensemble
-from models.adaptive_planner import adapt_roadmap_for_wellbeing
+from models.adaptive_planner import adapt_roadmap_for_wellbeing, apply_load_mode, mode_for_band
 from models.readiness_predictor import predict_placement_readiness
 from models.quiz_generator import generate_dynamic_quiz, NotATopic
 from models.repo_interviewer import analyze_github_repo
 from models.burnout_predictor import predict_burnout_risk
 from models.job_pulse import analyze_job_market_pulse
-from models.mental_guru import get_mental_guru_advice
+from models.mental_guru import get_mental_guru_advice, get_guru_reply
 from models.stress_dashboard import generate_stress_dashboard
 from models import llm
 
@@ -90,8 +90,10 @@ class WellbeingReq(BaseModel):
     journal_text: Optional[str] = None
 
 class MentalGuruReq(BaseModel):
-    query: str
-    mood_rating: int = 3
+    query: str = Field(..., min_length=1, max_length=2000)
+    mood_rating: int = Field(3, ge=1, le=5)
+    history: Optional[List[Dict[str, Any]]] = None  # last turns: {"from": "student"|"guru", "text": "..."}
+    use_ai: bool = False  # only true when the student agreed to AI replies
 
 class SafetyReq(BaseModel):
     text: str
@@ -99,8 +101,9 @@ class SafetyReq(BaseModel):
 
 class ReplanReq(BaseModel):
     roadmap: Dict[str, Any]
-    wbi_score: float
-    wbi_band: str
+    wbi_score: Optional[float] = None
+    wbi_band: Optional[str] = None
+    mode: Optional[str] = None  # normal | lighter | rest (wins over the band)
 
 class ReadinessReq(BaseModel):
     skill_mastery: float = 0.0
@@ -236,14 +239,14 @@ def analyze_wellbeing(req: WellbeingReq):
     result["dashboard"] = generate_stress_dashboard(
         wbi_score=result["wbi_score"],
         band=result["band"],
-        assessment_answers=req.assessment_answers or [1, 1, 1, 1, 1, 1],
-        journal_nlp=result["breakdown"].get("journal_nlp"),
+        assessment_answers=req.assessment_answers,
+        journal_nlp=result["breakdown"].get("journal_nlp") if (req.journal_text or "").strip() else None,
     )
     return result
 
 @app.post("/ai/mental-guru/chat")
 def mental_guru_chat(req: MentalGuruReq):
-    return get_mental_guru_advice(req.query, req.mood_rating)
+    return get_guru_reply(req.query, req.mood_rating, req.history or [], req.use_ai)
 
 @app.post("/ai/safety/check")
 def check_safety(req: SafetyReq):
@@ -251,7 +254,11 @@ def check_safety(req: SafetyReq):
 
 @app.post("/ai/planner/replan")
 def replan_roadmap(req: ReplanReq):
-    return adapt_roadmap_for_wellbeing(req.roadmap, req.wbi_score, req.wbi_band)
+    mode = req.mode or mode_for_band(req.wbi_band or "Green")
+    try:
+        return apply_load_mode(req.roadmap, mode, req.wbi_band)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/ai/readiness/predict")
 def predict_readiness(req: ReadinessReq):

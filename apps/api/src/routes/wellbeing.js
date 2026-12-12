@@ -5,6 +5,8 @@ import { ah } from '../lib/http.js';
 import { validate } from '../middleware/validate.js';
 import { callAi } from '../services/ai.js';
 import { presentCheckIn } from '../lib/present.js';
+import { encryptText } from '../lib/crypto.js';
+import { crisisSource, recordCrisis } from '../services/alerts.js';
 
 const score = z.number().int().min(0).max(4);
 
@@ -20,6 +22,7 @@ const analyzeSchema = z.object({
 const guruSchema = z.object({
   query: z.string().trim().min(1, 'type a message').max(2000),
   mood_rating: z.number().int().min(1).max(5).default(3),
+  history: z.array(z.object({ from: z.enum(['student', 'guru']), text: z.string().max(3000) })).max(12).optional(),
 });
 
 /** Analyse a check-in with the AI service and save it. The AI result also carries the crisis check. */
@@ -33,6 +36,9 @@ async function analyseAndSave(user, body) {
   }, 'Wellbeing analyser');
 
   const safetyEval = analysis.safety_eval || { is_crisis: !!analysis.is_crisis };
+  // Crisis -> counsellor alert (if the student agreed) or an anonymous count. This does not
+  // depend on "save my check-ins": sharing with the counsellor is a separate choice.
+  if (safetyEval.is_crisis) await recordCrisis(user, { source: crisisSource(analysis), band: analysis.band });
   // The student turned off "save my wellbeing check-ins": show the result, keep nothing.
   if (!user.consentWellbeing) return { analysis: { ...analysis, saved: false }, row: null };
   const row = await prisma.checkIn.create({
@@ -40,7 +46,7 @@ async function analyseAndSave(user, body) {
       userId: user.id,
       moodRating: body.mood_rating,
       sleepHours: body.sleep_hours ?? null,
-      journalText: body.journal_text || null,
+      journalText: encryptText(body.journal_text || null), // encrypted at rest (AES-256-GCM)
       wbiScore: analysis.wbi_score,
       band: analysis.band,
       isCrisis: !!safetyEval.is_crisis,
@@ -76,7 +82,10 @@ router.get('/checkins', ah(async (req, res) => {
 }));
 
 router.post('/mental-guru/chat', validate(guruSchema), ah(async (req, res) => {
-  res.json(await callAi('/ai/mental-guru/chat', req.body, 'Mental Guru'));
+  // AI replies only if the student said yes; otherwise the offline replies (nothing leaves our servers).
+  const reply = await callAi('/ai/mental-guru/chat', { ...req.body, use_ai: req.user.consentGuruAi === true }, 'Mental Guru', { timeout: 60000 });
+  if (reply.is_crisis) await recordCrisis(req.user, { source: 'guru', band: 'Red' });
+  res.json(reply);
 }));
 
 export default router;

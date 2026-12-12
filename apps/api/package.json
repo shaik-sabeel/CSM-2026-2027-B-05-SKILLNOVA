@@ -12,7 +12,8 @@
     "db:deploy": "prisma migrate deploy",
     "seed": "node scripts/seed.js",
     "create-counsellor": "node scripts/create-counsellor.js",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "encrypt-existing": "node scripts/encrypt-existing.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

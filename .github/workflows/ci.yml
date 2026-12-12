@@ -81,3 +81,4 @@ jobs:
       - run: docker compose build
         env:
           JWT_SECRET: ci-only-secret-that-is-long-enough-123456
+          DATA_ENCRYPTION_KEY: Y2ktb25seS1rZXktMzItYnl0ZXMtbG9uZy0xMjM0NTY=

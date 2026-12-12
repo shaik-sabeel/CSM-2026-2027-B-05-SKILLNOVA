@@ -48,6 +48,8 @@ model User {
   consentWellbeing       Boolean   @default(true)
   consentBehaviour       Boolean   @default(true)
   consentCounsellorShare Boolean   @default(false)
+  // Mental Guru AI replies (messages go to the AI provider). null = not asked yet.
+  consentGuruAi          Boolean?
   consentUpdatedAt       DateTime?
 
   createdAt DateTime @default(now())
@@ -63,6 +65,12 @@ model User {
   codingRuns CodingSubmission[]
   resumeProfile ResumeProfile?
   applications  JobApplication[]
+  alerts        Alert[]      @relation("StudentAlerts")
+  alertNotes    AlertNote[]
+  slots         CounsellorSlot[] @relation("CounsellorSlots")
+  appointments  Appointment[]    @relation("StudentAppointments")
+  conversation  Conversation?    @relation("StudentConversation")
+  messages      Message[]
 }
 
 enum AuthTokenType {
@@ -249,4 +257,118 @@ model JobApplication {
 
   @@index([userId, status])
   @@index([userId, deadline])
+}
+
+enum AlertStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  RESOLVED
+}
+
+// Crisis alert for the counsellor (only for students who agreed to share their name).
+model Alert {
+  id          String      @id @default(uuid())
+  studentId   String
+  student     User        @relation("StudentAlerts", fields: [studentId], references: [id], onDelete: Cascade)
+  source      String // journal | phq9 | guru | assessment
+  band        String?
+  status      AlertStatus @default(NEW)
+  signals     Int         @default(1) // crisis signals merged into this alert
+  lastSignalAt DateTime   @default(now())
+  followUpAt  DateTime?
+  resolvedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  notes       AlertNote[]
+
+  @@index([status, createdAt])
+  @@index([studentId, status])
+}
+
+// Counsellor notes and the change history of an alert (never journal text).
+model AlertNote {
+  id        String   @id @default(uuid())
+  alertId   String
+  alert     Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  kind      String   @default("note") // note | status | signal | follow_up
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([alertId, createdAt])
+}
+
+// Crisis signals from students who did NOT agree to share: counted, never named.
+model AnonymousSignal {
+  id        String   @id @default(uuid())
+  source    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+// A free time a counsellor offers.
+model CounsellorSlot {
+  id           String       @id @default(uuid())
+  counsellorId String
+  counsellor   User         @relation("CounsellorSlots", fields: [counsellorId], references: [id], onDelete: Cascade)
+  startsAt     DateTime
+  endsAt       DateTime
+  mode         String       @default("in_person") // in_person | online
+  location     String? // room, or the meeting link for online sessions
+  appointment  Appointment?
+  createdAt    DateTime     @default(now())
+
+  @@unique([counsellorId, startsAt])
+  @@index([startsAt])
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  slotId      String            @unique // one booking per slot
+  slot        CounsellorSlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User              @relation("StudentAppointments", fields: [studentId], references: [id], onDelete: Cascade)
+  reason      String? // encrypted
+  status      AppointmentStatus @default(BOOKED)
+  cancelledBy String? // student | counsellor
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([studentId, status])
+}
+
+// One private thread between a student and the counselling team.
+model Conversation {
+  id            String    @id @default(uuid())
+  studentId     String    @unique
+  student       User      @relation("StudentConversation", fields: [studentId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String?
+  sender         User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  fromStudent    Boolean
+  body           String // encrypted
+  readAt         DateTime? // read by the other side
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
 }

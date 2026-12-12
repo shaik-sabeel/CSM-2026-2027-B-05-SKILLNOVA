@@ -19,6 +19,7 @@ const profileSchema = z.object({
     wellbeing: z.boolean().optional(),
     behaviour: z.boolean().optional(),
     counsellorShare: z.boolean().optional(),
+    guruAi: z.boolean().optional(),
   }).optional(),
 });
 const passwordSchema = z.object({
@@ -45,6 +46,7 @@ router.patch('/profile', validate(profileSchema), ah(async (req, res) => {
     if (consent.wellbeing !== undefined) data.consentWellbeing = consent.wellbeing;
     if (consent.behaviour !== undefined) data.consentBehaviour = consent.behaviour;
     if (consent.counsellorShare !== undefined) data.consentCounsellorShare = consent.counsellorShare;
+    if (consent.guruAi !== undefined) data.consentGuruAi = consent.guruAi;
     data.consentUpdatedAt = new Date();
   }
   const user = await prisma.user.update({ where: { id: req.user.id }, data });
