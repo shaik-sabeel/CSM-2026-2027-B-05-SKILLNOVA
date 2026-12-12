@@ -30,3 +30,12 @@ describe('login rate limit', () => {
     expect((await request(app).post('/api/auth/login').send({ email: 'other@test.edu', password: 'bad' })).status).toBe(401);
   });
 });
+
+describe('security headers and AI budget', () => {
+  it('sends helmet security headers', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+});

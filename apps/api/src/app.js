@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { aiLimiter, apiLimiter } from './middleware/rateLimit.js';
 import { config } from './config.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
@@ -32,7 +34,10 @@ export function createApp() {
   const origin = config.corsOrigins.length
     ? config.corsOrigins
     : config.isProduction ? false : (o, cb) => cb(null, !o || devOrigin.test(o));
+  // Security headers (JSON API: no page to frame or script).
+  app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(cors({ origin, credentials: true }));
+  app.use('/api', apiLimiter);
   app.use(cookieParser());
   app.use(express.json({ limit: '200kb' }));
 
@@ -43,6 +48,12 @@ export function createApp() {
 
   // Everything below needs a logged-in user
   app.use('/api', requireAuth);
+  // One AI budget per student across the features that call the AI service.
+  for (const path of ['/api/tutor/chat', '/api/interview/questions', '/api/interview/evaluate', '/api/interview/transcribe',
+    '/api/resume/analyze', '/api/repo/analyze', '/api/mental-guru/chat', '/api/quizzes/start']) {
+    app.post(path, aiLimiter);
+  }
+  app.post('/api/roadmaps', aiLimiter);
   app.use('/api/users', userRoutes);
   app.use('/api/roadmaps', roadmapRoutes);
   app.use('/api/quizzes', quizRoutes);
