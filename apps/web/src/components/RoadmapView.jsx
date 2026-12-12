@@ -168,8 +168,9 @@ export default function RoadmapView({ wbiBand, user }) {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Target Skill / Role</label>
+            <label htmlFor="rm-skill" className="block text-xs font-semibold text-slate-400 mb-1">Target Skill / Role</label>
             <input 
+              id="rm-skill"
               type="text"
               value={skillInput}
               onChange={(e) => setSkillInput(e.target.value)}
@@ -179,8 +180,9 @@ export default function RoadmapView({ wbiBand, user }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Starting Level</label>
+            <label htmlFor="rm-level" className="block text-xs font-semibold text-slate-400 mb-1">Starting Level</label>
             <select 
+              id="rm-level"
               value={level} 
               onChange={(e) => setLevel(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500 font-medium"
@@ -192,8 +194,9 @@ export default function RoadmapView({ wbiBand, user }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Duration (Weeks)</label>
+            <label htmlFor="rm-weeks" className="block text-xs font-semibold text-slate-400 mb-1">Duration (Weeks)</label>
             <input 
+              id="rm-weeks"
               type="number"
               value={weeks}
               onChange={(e) => setWeeks(Number(e.target.value))}
@@ -282,7 +285,7 @@ export default function RoadmapView({ wbiBand, user }) {
             Your check-in on {new Date(load.data.suggestion.checked_at).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })} was <strong>{load.data.suggestion.band}</strong>.{' '}
             {load.data.suggestion.mode === 'normal' ? 'You seem to be doing better: go back to your normal pace?' : `Make this plan ${load.data.suggestion.mode === 'rest' ? 'much lighter (half pace, 3 rest days)' : 'lighter (30% less, 2 rest days)'}? Your progress stays the same.`}
           </p>
-          <button onClick={() => setPace('auto')} disabled={loading} className="bg-sky-500 hover:bg-sky-400 text-white font-bold px-3 py-1.5 rounded-lg disabled:opacity-50">
+          <button onClick={() => setPace('auto')} disabled={loading} className="bg-sky-700 hover:bg-sky-600 text-white font-bold px-3 py-1.5 rounded-lg disabled:opacity-50">
             {load.data.suggestion.mode === 'normal' ? 'Back to normal pace' : 'Lighten my plan'}
           </button>
           <button onClick={() => setHideSuggestion(true)} className="text-sky-200 underline">Not now</button>
@@ -328,6 +331,8 @@ export default function RoadmapView({ wbiBand, user }) {
                         <div className="flex items-start space-x-2.5">
                           <button 
                             onClick={() => toggleTopicStatus(phase.phase_num, topic.id)}
+                            aria-label={topic.status === 'completed' ? `Mark "${topic.name}" as not done` : `Mark "${topic.name}" as done`}
+                            aria-pressed={topic.status === 'completed'}
                             className="mt-0.5 text-slate-400 hover:text-emerald-400 transition"
                           >
                             {topic.status === 'completed' ? (
@@ -469,7 +474,7 @@ export default function RoadmapView({ wbiBand, user }) {
                             onClick={() => handleSelectProject(phase.phase_num, proj.id)}
                             className={`text-xs font-bold px-3.5 py-1.5 rounded-lg transition ${
                               phase.project_selected === proj.id 
-                                ? 'bg-emerald-500 text-white shadow-md' 
+                                ? 'bg-emerald-700 text-white shadow-md' 
                                 : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                             }`}
                           >

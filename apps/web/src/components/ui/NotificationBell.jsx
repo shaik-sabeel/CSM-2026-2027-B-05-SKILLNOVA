@@ -71,7 +71,7 @@ export default function NotificationBell({ align = 'left' }) {
                     <span className="flex-1">
                       <span className="block font-semibold">{n.title}</span>
                       {n.body && <span className="block text-slate-400">{n.body}</span>}
-                      <span className="block text-[10px] text-slate-500 mt-0.5">{ago(n.created_at)}</span>
+                      <span className="block text-[10px] text-slate-400 mt-0.5">{ago(n.created_at)}</span>
                     </span>
                   </span>
                 </button>

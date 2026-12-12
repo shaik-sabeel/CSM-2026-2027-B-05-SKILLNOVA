@@ -60,7 +60,7 @@ function Booking() {
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Free times on ${day}`}>
               {list.map(s => (
                 <button key={s.id} role="radio" aria-checked={chosen === s.id} onClick={() => setChosen(s.id)}
-                  className={`text-xs px-3 py-1.5 rounded-lg border ${chosen === s.id ? 'bg-teal-500/20 border-teal-400 text-white' : 'border-slate-600 text-slate-200 hover:bg-slate-800'}`}>
+                  className={`text-xs px-3 py-1.5 rounded-lg border ${chosen === s.id ? 'bg-teal-700/20 border-teal-400 text-white' : 'border-slate-600 text-slate-200 hover:bg-slate-800'}`}>
                   {time(s.starts_at)} · {s.counsellor} {s.mode === 'online' ? '(online)' : ''}
                 </button>
               ))}
@@ -111,10 +111,10 @@ function Chat({ onCrisis }) {
         {chat.isPending && <Spinner label="Loading messages…" />}
         {!chat.isPending && messages.length === 0 && <p className="text-xs text-slate-400 text-center pt-10">No messages yet. Say hello, and tell them what's on your mind.</p>}
         {messages.map(m => (
-          <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${m.from_student ? 'ml-auto bg-teal-500/20 border border-teal-500/30 text-white' : 'bg-slate-800 border border-slate-700 text-slate-100'}`}>
+          <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${m.from_student ? 'ml-auto bg-teal-700/20 border border-teal-500/30 text-white' : 'bg-slate-800 border border-slate-700 text-slate-100'}`}>
             {!m.from_student && <span className="block text-[10px] text-teal-300 font-semibold">{m.sender || 'Counsellor'}</span>}
             <p className="whitespace-pre-wrap break-words">{m.body}</p>
-            <span className="block text-[10px] text-slate-500 text-right">{time(m.created_at)}{m.from_student && m.read_at ? ' · read' : ''}</span>
+            <span className="block text-[10px] text-slate-400 text-right">{time(m.created_at)}{m.from_student && m.read_at ? ' · read' : ''}</span>
           </div>
         ))}
         <div ref={endRef} />
@@ -127,7 +127,7 @@ function Chat({ onCrisis }) {
           className="bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl px-3 disabled:opacity-50"><Send className="h-4 w-4" /></button>
       </form>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
-      <p className="text-[10px] text-slate-500">Messages are encrypted when stored and can be read only by you and the college counsellors.</p>
+      <p className="text-[10px] text-slate-400">Messages are encrypted when stored and can be read only by you and the college counsellors.</p>
     </section>
   );
 }

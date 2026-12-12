@@ -40,7 +40,7 @@ function Questionnaire({ title, items, answers, setAnswers, idPrefix }) {
             {OPTIONS.map((o, v) => (
               <button key={v} type="button" role="radio" aria-checked={answers[i] === v}
                 onClick={() => setAnswers(answers.map((a, j) => (j === i ? v : a)))}
-                className={`text-[11px] rounded-lg px-2 py-1.5 border ${answers[i] === v ? 'bg-teal-500/20 border-teal-400 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
+                className={`text-[11px] rounded-lg px-2 py-1.5 border ${answers[i] === v ? 'bg-teal-700/20 border-teal-400 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
                 {o}
               </button>
             ))}
@@ -122,7 +122,7 @@ export default function ClinicalScreening({ mood, onResult, onCrisis }) {
           <ResultCard name="GAD-7 · anxiety" r={result.breakdown?.gad7} max={21} />
         </div>
       )}
-      <p className="text-[11px] text-slate-500">PHQ-9 and GAD-7 were developed by Drs. Spitzer, Williams, Kroenke and colleagues, with a grant from Pfizer Inc. No permission is required to use them.</p>
+      <p className="text-[11px] text-slate-400">PHQ-9 and GAD-7 were developed by Drs. Spitzer, Williams, Kroenke and colleagues, with a grant from Pfizer Inc. No permission is required to use them.</p>
     </div>
   );
 }

@@ -13,7 +13,7 @@ export function AuthCard({ icon: Icon, title, children }) {
           <div className="h-10 w-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center">
             <Icon className="h-5 w-5 text-sky-400" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-bold text-white">{title}</h1>
+          <h2 className="text-lg font-bold text-white">{title}</h2>
         </div>
         {children}
       </div>
@@ -32,14 +32,14 @@ export function Field({ label, hint, ...props }) {
         {...props}
         className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500 disabled:opacity-60"
       />
-      {hint && <p id={`${id}-hint`} className="text-[11px] text-slate-500">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-[11px] text-slate-400">{hint}</p>}
     </div>
   );
 }
 
 export function SubmitButton({ loading, children, tone = 'sky', ...props }) {
   const tones = {
-    sky: 'bg-sky-500 hover:bg-sky-400',
+    sky: 'bg-sky-700 hover:bg-sky-600',
     red: 'bg-red-600 hover:bg-red-500',
   };
   return (
@@ -83,7 +83,7 @@ export function ForgotPassword({ onLogin }) {
       {state.done ? (
         <>
           <Notice>{state.done}</Notice>
-          <p className="text-xs text-slate-500">The link works once and expires in 1 hour. Check your spam folder too.</p>
+          <p className="text-xs text-slate-400">The link works once and expires in 1 hour. Check your spam folder too.</p>
           <button onClick={onLogin} className="text-sm text-sky-400 hover:text-sky-300 font-semibold">Back to log in</button>
         </>
       ) : (
@@ -139,7 +139,7 @@ export function ResetPassword({ onLogin }) {
             value={again} onChange={(e) => setAgain(e.target.value)} />
           {state.error && <Notice tone="error">{state.error}</Notice>}
           <SubmitButton loading={state.loading}>Save new password</SubmitButton>
-          <p className="text-[11px] text-slate-500">You will be logged out on all devices and can log in with the new password.</p>
+          <p className="text-[11px] text-slate-400">You will be logged out on all devices and can log in with the new password.</p>
         </form>
       )}
     </AuthCard>

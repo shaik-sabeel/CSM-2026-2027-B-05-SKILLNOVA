@@ -151,7 +151,7 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-white">Settings & Privacy</h1>
+        <h2 className="text-2xl font-bold text-white">Settings & Privacy</h2>
         <p className="text-sm text-slate-400">{user.email} · {isStudent ? 'Student' : 'Counsellor'} account</p>
       </header>
 
@@ -225,8 +225,8 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
             />
           </div>
           {consentMsg}
-          {consentDate && <p className="text-[11px] text-slate-500">Last changed: {consentDate}</p>}
-          <p className="text-[11px] text-slate-500">
+          {consentDate && <p className="text-[11px] text-slate-400">Last changed: {consentDate}</p>}
+          <p className="text-[11px] text-slate-400">
             If you are in crisis, helpline numbers are always shown to you, whatever you choose here. Tele-MANAS: 14416 (24/7, free).
           </p>
         </Section>

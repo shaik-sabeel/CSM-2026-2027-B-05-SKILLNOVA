@@ -498,7 +498,7 @@ export default function MockInterview({ user }) {
                     onClick={() => handleRolePreset(p)}
                     className={`text-xs px-3 py-1.5 rounded-xl font-semibold border transition ${
                       role === p 
-                        ? 'bg-sky-500 text-white border-sky-400 shadow-md' 
+                        ? 'bg-sky-700 text-white border-sky-400 shadow-md' 
                         : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
                     }`}
                   >
@@ -590,7 +590,7 @@ export default function MockInterview({ user }) {
               <button
                 onClick={handleRepoInterview}
                 disabled={evaluating || !repoUrl.trim()}
-                className="bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold px-5 py-2.5 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+                className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {evaluating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                 Read my repository
@@ -680,7 +680,7 @@ export default function MockInterview({ user }) {
                 <button
                   onClick={toggleCamera}
                   className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition ${
-                    cameraActive ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-sky-500 hover:bg-sky-400 text-white'
+                    cameraActive ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-sky-700 hover:bg-sky-600 text-white'
                   }`}
                 >
                   {cameraActive ? '✓ Camera Connected' : 'Turn On Video Camera'}
@@ -701,7 +701,7 @@ export default function MockInterview({ user }) {
                 <button
                   onClick={toggleMic}
                   className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition ${
-                    micActive ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-sky-500 hover:bg-sky-400 text-white'
+                    micActive ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-sky-700 hover:bg-sky-600 text-white'
                   }`}
                 >
                   {micActive ? '✓ Microphone Active' : 'Turn On Microphone'}
@@ -722,7 +722,7 @@ export default function MockInterview({ user }) {
                 <button
                   onClick={toggleFullscreen}
                   className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition ${
-                    isFullscreen ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-sky-500 hover:bg-sky-400 text-white'
+                    isFullscreen ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-sky-700 hover:bg-sky-600 text-white'
                   }`}
                 >
                   {isFullscreen ? '✓ Full-Screen Active' : 'Enter Full Screen'}
@@ -907,7 +907,7 @@ export default function MockInterview({ user }) {
                     className="w-full h-full object-cover transform -scale-x-100"
                   />
                 ) : (
-                  <div className="flex flex-col items-center space-y-2 text-slate-500">
+                  <div className="flex flex-col items-center space-y-2 text-slate-400">
                     <VideoOff className="h-8 w-8" />
                     <span className="text-xs">Camera stream not connected</span>
                   </div>
@@ -928,7 +928,7 @@ export default function MockInterview({ user }) {
                     className={`flex items-center space-x-1.5 px-3 py-1 rounded-xl text-xs font-bold transition shadow-sm ${
                       isRecordingSpeech 
                         ? 'bg-rose-500 text-white animate-pulse' 
-                        : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                        : 'bg-emerald-700 hover:bg-emerald-600 text-white'
                     }`}
                   >
                     {isRecordingSpeech ? (
@@ -1073,21 +1073,21 @@ export default function MockInterview({ user }) {
                     </details>
                   )}
                   {item.evaluation?.graded_by === 'rules' && (
-                    <p className="text-[10px] text-slate-500">Scored with simple rules (AI judging was not available): it checks length, structure words and pace, not correctness.</p>
+                    <p className="text-[10px] text-slate-400">Scored with simple rules (AI judging was not available): it checks length, structure words and pace, not correctness.</p>
                   )}
                   {/* Speech Metrics */}
                   {item.evaluation?.speech_analytics && (
                     <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-[11px]">
                       <div>
-                        <span className="text-slate-500">Pace:</span>{' '}
+                        <span className="text-slate-400">Pace:</span>{' '}
                         <span className="text-slate-300 font-bold">{item.evaluation.speech_analytics.words_per_minute != null ? `${item.evaluation.speech_analytics.words_per_minute} WPM` : 'typed'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500">Filler Words:</span>{' '}
+                        <span className="text-slate-400">Filler Words:</span>{' '}
                         <span className="text-slate-300 font-bold">{item.evaluation.speech_analytics.total_filler_words}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500">Verdict:</span>{' '}
+                        <span className="text-slate-400">Verdict:</span>{' '}
                         <span className="text-emerald-400 font-bold">{item.evaluation.speech_analytics.pace_verdict}</span>
                       </div>
                     </div>
@@ -1103,7 +1103,7 @@ export default function MockInterview({ user }) {
                   setAnswersHistory([]);
                   setStep('setup');
                 }}
-                className="bg-sky-500 hover:bg-sky-400 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center space-x-2 text-xs"
+                className="bg-sky-700 hover:bg-sky-600 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center space-x-2 text-xs"
               >
                 <RefreshCw className="h-4 w-4" />
                 <span>Start Another Mock Interview</span>

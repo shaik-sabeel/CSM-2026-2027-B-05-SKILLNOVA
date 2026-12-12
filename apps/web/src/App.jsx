@@ -173,6 +173,7 @@ export default function App() {
               <button onClick={() => navigate(TAB_PATHS.settings)} className="font-semibold text-sky-300 hover:text-sky-200">Resend link</button>
             </div>
           )}
+          {activeTab !== 'landing' && <h1 className="sr-only">{PAGE_TITLES[activeTab] || 'Page not found'}</h1>}
           <Routes>
             <Route
               path="/"
@@ -208,7 +209,7 @@ export default function App() {
           </Routes>
         </main>
 
-        <footer className="bg-slate-950/90 border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
+        <footer className="bg-slate-950/90 border-t border-slate-800/80 py-5 text-center text-xs text-slate-400">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>Skill Nova Student Eco - Unified Career Readiness & Clinical Wellbeing</span>
             <span className="text-slate-400 font-medium">Built with React, FastAPI, Machine Learning & Node.js</span>

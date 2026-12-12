@@ -54,11 +54,12 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-800 border border-slate-700 max-w-md w-full rounded-2xl p-6 shadow-2xl relative space-y-5 animate-in fade-in zoom-in duration-200">
+      <div role="dialog" aria-modal="true" aria-labelledby="auth-title" className="bg-slate-800 border border-slate-700 max-w-md w-full rounded-2xl p-6 shadow-2xl relative space-y-5 animate-in fade-in zoom-in duration-200">
         
         {/* Close Button */}
         <button 
           onClick={onClose}
+          aria-label="Close"
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg"
         >
           <X className="h-5 w-5" />
@@ -69,9 +70,9 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
           <div className="h-12 w-12 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center mx-auto border border-sky-500/20">
             {isRegister ? <UserPlus className="h-6 w-6" /> : <LogIn className="h-6 w-6" />}
           </div>
-          <h3 className="text-xl font-bold text-white">
-            {isRegister ? 'Create Account' : 'Welcome to CourseConnect'}
-          </h3>
+          <h2 id="auth-title" className="text-xl font-bold text-white">
+            {isRegister ? 'Create Account' : 'Welcome back to Skill Nova'}
+          </h2>
           <p className="text-xs text-slate-400">
             {isRegister ? 'Sign up for personalized roadmaps and mental wellbeing screening' : 'Log in to access your dashboard'}
           </p>
@@ -115,7 +116,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
             <div>
               <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name</label>
               <div className="relative">
-                <User className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
+                <User className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
                 <input 
                   type="text"
                   required
@@ -131,7 +132,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
           <div>
             <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address</label>
             <div className="relative">
-              <Mail className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
+              <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
               <input 
                 type="email"
                 required
@@ -153,7 +154,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
               )}
             </div>
             <div className="relative">
-              <Lock className="h-4 w-4 text-slate-500 absolute left-3 top-3" />
+              <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
               <input 
                 type="password"
                 minLength={isRegister ? 8 : undefined}
@@ -179,7 +180,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-400">
                 Sign-up creates a student account. Counsellor accounts are set up by the college.
               </p>
             </div>

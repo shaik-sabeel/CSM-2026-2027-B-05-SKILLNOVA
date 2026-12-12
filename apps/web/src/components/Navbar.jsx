@@ -137,7 +137,7 @@ export default function Navbar({
               <span className={`text-xs font-bold ${bandStyle.text} truncate`}>
                 {bandStyle.label}
               </span>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </div>
           </div>
         ) : (
@@ -239,7 +239,7 @@ export default function Navbar({
                   <div
                     key={item.id}
                     onClick={() => onOpenAuth('register')}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-500 cursor-pointer hover:bg-slate-800/40 transition"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-400 cursor-pointer hover:bg-slate-800/40 transition"
                   >
                     <div className="flex items-center space-x-3">
                       <Icon className="h-4 w-4" />

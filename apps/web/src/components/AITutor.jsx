@@ -202,12 +202,12 @@ export default function AITutor({ user }) {
             <Brain className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center space-x-2">
+            <h2 className="text-sm font-bold text-white flex items-center space-x-2">
               <span>Skill Nova RAG AI Tutor</span>
               <span className="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono font-bold">
                 Notes search + AI answers
               </span>
-            </h3>
+            </h2>
             <span className="text-[11px] text-slate-400">Answers come from the course notes, with sources. If something is not in the notes, it says so.</span>
           </div>
         </div>
@@ -217,7 +217,7 @@ export default function AITutor({ user }) {
           <button 
             onClick={() => setMode('explain')}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              mode === 'explain' ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              mode === 'explain' ? 'bg-sky-700 text-white shadow-sm' : 'text-slate-400 hover:text-white'
             }`}
           >
             Deep Dive
@@ -225,7 +225,7 @@ export default function AITutor({ user }) {
           <button 
             onClick={() => setMode('socratic')}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              mode === 'socratic' ? 'bg-indigo-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              mode === 'socratic' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
             }`}
           >
             Socratic Mentor
@@ -233,7 +233,7 @@ export default function AITutor({ user }) {
           <button 
             onClick={() => setMode('quick_revision')}
             className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-              mode === 'quick_revision' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              mode === 'quick_revision' ? 'bg-emerald-700 text-white shadow-sm' : 'text-slate-400 hover:text-white'
             }`}
           >
             Quick Revision
@@ -264,7 +264,7 @@ export default function AITutor({ user }) {
           <div key={idx} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-3xl rounded-2xl p-4 space-y-3 text-xs leading-relaxed ${
               msg.sender === 'user' 
-                ? 'bg-sky-600 text-white rounded-tr-none shadow-md' 
+                ? 'bg-sky-700 text-white rounded-tr-none shadow-md' 
                 : 'bg-slate-900 border border-slate-700 text-slate-200 rounded-tl-none shadow-md'
             }`}>
               
@@ -402,7 +402,8 @@ export default function AITutor({ user }) {
         <button 
           type="submit"
           disabled={loading || !input.trim()}
-          className="bg-sky-500 hover:bg-sky-400 text-white p-2.5 rounded-xl transition disabled:opacity-50 shadow-md font-bold"
+          aria-label="Ask the tutor"
+          className="bg-sky-700 hover:bg-sky-600 text-white p-2.5 rounded-xl transition disabled:opacity-50 shadow-md font-bold"
         >
           <Send className="h-4 w-4" />
         </button>

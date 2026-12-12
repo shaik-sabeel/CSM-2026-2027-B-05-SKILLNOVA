@@ -614,9 +614,9 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
               <BandPill band={wbiBand} wbi={wbiScore || 24} />
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
               Mental Wellbeing Sanctuary
-            </h1>
+            </h2>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Step into an unhurried, peaceful space. Complete your <strong>6-question clinical assessment</strong>,
@@ -635,7 +635,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                 onClick={toggleSound}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition ${
                   soundPlaying
-                    ? 'bg-teal-500 text-white shadow animate-pulse'
+                    ? 'bg-teal-700 text-white shadow animate-pulse'
                     : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700'
                 }`}
               >
@@ -679,8 +679,8 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                 onClick={() => setBreathActive(v => !v)}
                 className={`px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 transition text-[11px] border ${
                   breathActive
-                    ? 'bg-emerald-500 text-white border-emerald-400 animate-pulse'
-                    : 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-300'
+                    ? 'bg-emerald-700 text-white border-emerald-400 animate-pulse'
+                    : 'bg-emerald-700/10 hover:bg-emerald-600/20 border-emerald-500/30 text-emerald-300'
                 }`}
               >
                 <Wind className="h-3.5 w-3.5" />
@@ -707,7 +707,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
               onClick={() => setTab(id)}
               className={`px-4 py-2.5 rounded-xl flex items-center gap-2 transition shrink-0 ${
                 tab === id
-                  ? 'bg-teal-500 text-white shadow-lg font-bold'
+                  ? 'bg-teal-700 text-white shadow-lg font-bold'
                   : 'bg-slate-900/80 text-slate-300 border border-slate-700/80 hover:text-white hover:border-teal-500/40'
               }`}
             >
@@ -757,7 +757,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                     onClick={() => setMood(n)}
                     className={`p-3 rounded-xl border text-center transition ${
                       mood === n
-                        ? 'bg-teal-500/25 border-teal-400 text-teal-200 shadow-lg font-bold'
+                        ? 'bg-teal-700/25 border-teal-400 text-teal-200 shadow-lg font-bold'
                         : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -799,7 +799,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                           }}
                           className={`p-3.5 rounded-xl border text-left text-xs transition leading-relaxed relative flex flex-col justify-between ${
                             isSelected
-                              ? 'bg-teal-500/20 border-teal-400 text-teal-100 font-semibold shadow-md ring-1 ring-teal-400/50'
+                              ? 'bg-teal-700/20 border-teal-400 text-teal-100 font-semibold shadow-md ring-1 ring-teal-400/50'
                               : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white'
                           }`}
                         >
@@ -920,7 +920,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                 <button
                   type="button"
                   onClick={handleDownloadPlan}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg transition"
+                  className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg transition"
                 >
                   <Download className="h-4 w-4" /> Download Personalized Wellness Plan (.txt)
                 </button>
@@ -928,7 +928,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                 <button
                   type="button"
                   onClick={() => setTab('dashboard')}
-                  className="bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg transition"
+                  className="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg transition"
                 >
                   <BarChart2 className="h-4 w-4" /> View Full Python Stress Dashboard →
                 </button>
@@ -961,7 +961,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
               <button
                 type="button"
                 onClick={() => setTab('assessment')}
-                className="bg-teal-500 hover:bg-teal-400 text-white text-xs font-bold px-6 py-2.5 rounded-xl transition shadow-lg"
+                className="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-6 py-2.5 rounded-xl transition shadow-lg"
               >
                 Go to Assessment →
               </button>
@@ -988,7 +988,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                       onClick={() => setDashViewMode('python')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                         dashViewMode === 'python'
-                          ? 'bg-teal-500 text-white shadow'
+                          ? 'bg-teal-700 text-white shadow'
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
@@ -999,7 +999,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                       onClick={() => setDashViewMode('recharts')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                         dashViewMode === 'recharts'
-                          ? 'bg-teal-500 text-white shadow'
+                          ? 'bg-teal-700 text-white shadow'
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
@@ -1185,7 +1185,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
               <div key={i} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-2xl rounded-2xl p-4 sm:p-5 text-xs leading-relaxed space-y-3 shadow-md ${
                   m.sender === 'user'
-                    ? 'bg-teal-600 text-white rounded-tr-none'
+                    ? 'bg-teal-700 text-white rounded-tr-none'
                     : 'bg-slate-900 border border-teal-500/25 text-slate-200 rounded-tl-none'
                 }`}>
                   {/* Emotion Badge & Voice Speaker */}
@@ -1278,7 +1278,8 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
             <button
               type="submit"
               disabled={guruLoading || !guruInput.trim()}
-              className="bg-teal-500 hover:bg-teal-400 text-white p-3 rounded-xl transition disabled:opacity-40 shadow-lg"
+              aria-label="Send to Mental Guru"
+              className="bg-teal-700 hover:bg-teal-600 text-white p-3 rounded-xl transition disabled:opacity-40 shadow-lg"
             >
               <Send className="h-4 w-4" />
             </button>
@@ -1377,7 +1378,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                 <div key={i} className="bg-slate-900 border border-slate-700 p-5 rounded-2xl space-y-2 shadow">
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="font-bold text-sky-400 uppercase tracking-wider">{mv.genre}</span>
-                    <span className="text-slate-500 font-medium">{mv.theme}</span>
+                    <span className="text-slate-400 font-medium">{mv.theme}</span>
                   </div>
                   <h4 className="text-sm font-bold text-white">{mv.title}</h4>
                   <p className="text-[11px] text-slate-300 leading-relaxed">{mv.note}</p>
@@ -1500,7 +1501,7 @@ export default function WellbeingHub({ onUserChange, wbiBand, setWbiBand, wbiSco
                   </div>
                 )}
                 {journalNLP.engine && journalNLP.engine !== 'none' && (
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-slate-400">
                     {journalNLP.engine === 'keywords'
                       ? 'Analysed with simple word matching (the emotion model is not available right now).'
                       : 'Analysed by an emotion model running on Skill Nova\'s own server. Your journal text is not sent to any outside AI service.'}{' '}

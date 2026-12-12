@@ -95,7 +95,7 @@ function ResumeCheck({ onUseForBuilder }) {
       </div>
       {error && <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/40 rounded-lg px-3 py-2">{error}</p>}
       <button onClick={analyze} disabled={loading || resumeText.trim().length < 30}
-        className="bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs px-6 py-2.5 rounded-xl flex items-center gap-2 disabled:opacity-50">
+        className="bg-purple-700 hover:bg-purple-500 text-white font-bold text-xs px-6 py-2.5 rounded-xl flex items-center gap-2 disabled:opacity-50">
         {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
         {loading ? 'Checking your resume…' : 'Check my resume'}
       </button>
@@ -125,7 +125,7 @@ function ResumeCheck({ onUseForBuilder }) {
                 <div className="flex flex-wrap gap-1.5">
                   {result.missing_skills.map(s => <span key={s} className="text-[11px] bg-red-500/10 border border-red-500/30 text-red-200 rounded-full px-2 py-0.5">{s}</span>)}
                 </div>
-                <p className="text-[11px] text-slate-500">Only add a skill if you really have it; interviewers will ask about it.</p>
+                <p className="text-[11px] text-slate-400">Only add a skill if you really have it; interviewers will ask about it.</p>
               </div>
             )}
           </div>
@@ -144,7 +144,7 @@ function ResumeCheck({ onUseForBuilder }) {
               <ul className="space-y-2">
                 {result.bullet_rewrites.map((w, i) => (
                   <li key={i} className="text-xs bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-1">
-                    <p className="text-slate-500 line-through">{w.original}</p>
+                    <p className="text-slate-400 line-through">{w.original}</p>
                     <div className="flex items-start gap-2">
                       <p className="text-emerald-200 flex-1">{w.improved}</p>
                       <button onClick={() => copy(w.improved)} aria-label="Copy rewrite" className="text-slate-400 hover:text-white"><Copy className="h-3.5 w-3.5" /></button>
@@ -226,7 +226,7 @@ function ResumeBuilder({ user, seedText }) {
         <div key={j} className="flex gap-1">
           <input className={input} value={b} maxLength={300} placeholder="Action verb + what you built + technology + result"
             aria-label={`Bullet ${j + 1}`} onChange={(e) => setItem(k, i, { bullets: item.bullets.map((x, n) => (n === j ? e.target.value : x)) })} />
-          <button onClick={() => setItem(k, i, { bullets: item.bullets.filter((_, n) => n !== j) })} aria-label="Remove bullet" className="text-slate-500 hover:text-red-300"><Trash2 className="h-3.5 w-3.5" /></button>
+          <button onClick={() => setItem(k, i, { bullets: item.bullets.filter((_, n) => n !== j) })} aria-label="Remove bullet" className="text-slate-400 hover:text-red-300"><Trash2 className="h-3.5 w-3.5" /></button>
         </div>
       ))}
       {item.bullets.length < 5 && <button onClick={() => setItem(k, i, { bullets: [...item.bullets, ''] })} className="text-[11px] text-purple-300">+ bullet</button>}
@@ -284,10 +284,10 @@ function ResumeBuilder({ user, seedText }) {
           <textarea className={input} rows={3} value={d.achievements.join('\n')} onChange={(e) => set('achievements', e.target.value.split('\n').slice(0, 6))} /></label>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          <button onClick={save} disabled={saving} className="bg-purple-500 hover:bg-purple-400 text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1 disabled:opacity-50"><Save className="h-4 w-4" /> Save</button>
+          <button onClick={save} disabled={saving} className="bg-purple-700 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-xl flex items-center gap-1 disabled:opacity-50"><Save className="h-4 w-4" /> Save</button>
           <button onClick={() => window.print()} className="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-xl flex items-center gap-1"><Download className="h-4 w-4" /> Download PDF</button>
         </div>
-        <p className="text-[11px] text-slate-500">"Download PDF" opens the print window: choose "Save as PDF". The layout is one column with plain text, which ATS systems read well.</p>
+        <p className="text-[11px] text-slate-400">"Download PDF" opens the print window: choose "Save as PDF". The layout is one column with plain text, which ATS systems read well.</p>
       </div>
       <div className="rounded-2xl overflow-hidden border border-slate-700 bg-white" aria-label="Resume preview"><ResumePreview d={d} /></div>
     </div>
@@ -305,7 +305,7 @@ export default function ResumeAnalyzer({ user }) {
         <div role="tablist" className="flex gap-2">
           {[['check', 'Check my resume'], ['build', 'Build my resume']].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`text-xs font-semibold px-4 py-2 rounded-xl border ${tab === k ? 'bg-purple-500/20 border-purple-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
+              className={`text-xs font-semibold px-4 py-2 rounded-xl border ${tab === k ? 'bg-purple-700/20 border-purple-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
           ))}
         </div>
       </div>
