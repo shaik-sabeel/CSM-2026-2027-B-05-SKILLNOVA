@@ -2,6 +2,7 @@
 import { prisma } from '../db.js';
 import { config } from '../config.js';
 import { sendMail } from './mail.js';
+import { log } from '../lib/monitoring.js';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -111,6 +112,9 @@ export async function runReminders(now = new Date()) {
   return sent;
 }
 
+/** For the health check: when did the reminder job last finish? */
+export const reminderStatus = { started: false, lastRun: null, lastError: null };
+
 /** Run the reminders every 15 minutes. A Postgres advisory lock makes sure only one API instance does it. */
 export function startReminderJob() {
   const LOCK = 727001;
@@ -120,14 +124,17 @@ export function startReminderJob() {
       if (!locked) return;
       try {
         const n = await runReminders();
-        if (n) console.log(`reminders: ${n} notification(s) sent`);
+        reminderStatus.lastRun = Date.now(); reminderStatus.lastError = null;
+        if (n) log('info', 'reminders sent', { count: n });
       } finally {
         await prisma.$queryRaw`SELECT pg_advisory_unlock(${LOCK})`;
       }
     } catch (err) {
-      console.error('reminder job failed:', err.message);
+      reminderStatus.lastError = err.message;
+      log('error', 'reminder job failed', { error: err.message });
     }
   };
+  reminderStatus.started = true;
   setTimeout(tick, 30_000);
   return setInterval(tick, 15 * 60_000);
 }

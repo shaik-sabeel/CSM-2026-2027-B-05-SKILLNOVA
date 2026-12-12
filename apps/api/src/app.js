@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import healthRoutes from './routes/health.js';
+import { requestLogger } from './lib/monitoring.js';
 import helmet from 'helmet';
 import { aiLimiter, apiLimiter } from './middleware/rateLimit.js';
 import { config } from './config.js';
@@ -36,12 +38,13 @@ export function createApp() {
     : config.isProduction ? false : (o, cb) => cb(null, !o || devOrigin.test(o));
   // Security headers (JSON API: no page to frame or script).
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, crossOriginResourcePolicy: { policy: 'same-site' } }));
+  app.use(requestLogger);
   app.use(cors({ origin, credentials: true }));
   app.use('/api', apiLimiter);
   app.use(cookieParser());
   app.use(express.json({ limit: '200kb' }));
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use('/api/health', healthRoutes);
 
   // Public
   app.use('/api/auth', authRoutes);
