@@ -34,6 +34,16 @@ export const aiLimiter = rateLimit({
   handler: (_req, res) => res.status(429).json({ error: 'You have used the AI features a lot in the last few minutes. Please wait a little and try again.' }),
 });
 
+/** Feedback: 10 per hour per person. */
+export const feedbackLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  max: Number(process.env.FEEDBACK_RATE_LIMIT || 10),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id || req.ip,
+  handler: (_req, res) => res.status(429).json({ error: 'Thank you! You have sent a lot of feedback this hour. Please try again later.' }),
+});
+
 /** Sign-up, forgot-password, resend-verification: limited per IP. */
 export const emailActionLimiter = rateLimit({
   windowMs: config.authRateLimit.windowMs,

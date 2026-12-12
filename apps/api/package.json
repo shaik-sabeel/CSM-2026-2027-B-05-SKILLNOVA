@@ -12,6 +12,7 @@
     "db:deploy": "prisma migrate deploy",
     "seed": "node scripts/seed.js",
     "create-counsellor": "node scripts/create-counsellor.js",
+    "pilot:report": "node scripts/pilot-report.js",
     "postinstall": "prisma generate",
     "encrypt-existing": "node scripts/encrypt-existing.js"
   },

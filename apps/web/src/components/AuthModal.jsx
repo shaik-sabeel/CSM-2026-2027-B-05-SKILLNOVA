@@ -193,6 +193,11 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onForgotPass
           >
             {loading ? 'Authenticating...' : (isRegister ? 'Register Account' : 'Log In')}
           </button>
+          {isRegister && (
+            <p className="text-[11px] text-slate-400 text-center">
+              By creating an account you accept the <a href="/privacy" target="_blank" rel="noreferrer" className="text-sky-300 underline">privacy notice</a>.
+            </p>
+          )}
         </form>
 
         {/* Toggle Mode */}

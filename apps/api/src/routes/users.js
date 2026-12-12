@@ -7,6 +7,7 @@ import { validate } from '../middleware/validate.js';
 import { setSessionCookie, clearSessionCookie } from '../middleware/auth.js';
 import { publicUser, presentCheckIn, presentRoadmap } from '../lib/present.js';
 import { passwordRule } from './auth.js';
+import { decryptText } from '../lib/crypto.js';
 
 const router = Router();
 
@@ -22,6 +23,7 @@ const profileSchema = z.object({
     counsellorShare: z.boolean().optional(),
     guruAi: z.boolean().optional(),
   }).optional(),
+  pilotConsent: z.boolean().optional(),
 });
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, 'enter your current password').max(200),
@@ -37,7 +39,7 @@ async function checkPassword(user, password) {
 }
 
 router.patch('/profile', validate(profileSchema), ah(async (req, res) => {
-  const { name, targetRole, level, weeklyHours, consent, notifications } = req.body;
+  const { name, targetRole, level, weeklyHours, consent, notifications, pilotConsent } = req.body;
   const data = {};
   if (name !== undefined) data.name = name;
   if (targetRole !== undefined) data.targetRole = targetRole;
@@ -52,6 +54,7 @@ router.patch('/profile', validate(profileSchema), ah(async (req, res) => {
     if (consent.guruAi !== undefined) data.consentGuruAi = consent.guruAi;
     data.consentUpdatedAt = new Date();
   }
+  if (pilotConsent !== undefined) { data.pilotConsent = pilotConsent; data.pilotConsentAt = new Date(); }
   const user = await prisma.user.update({ where: { id: req.user.id }, data });
   res.json({ message: 'Saved.', user: publicUser(user) });
 }));
@@ -70,7 +73,7 @@ router.post('/password', validate(passwordSchema), ah(async (req, res) => {
 // "Download my data" (India DPDP Act 2023: right to access).
 router.get('/me/export', ah(async (req, res) => {
   const id = req.user.id;
-  const [roadmaps, checkIns, interviews, resumes, quizzes, resumeProfile, coding, applications] = await Promise.all([
+  const [roadmaps, checkIns, interviews, resumes, quizzes, resumeProfile, coding, applications, feedback] = await Promise.all([
     prisma.roadmap.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.checkIn.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.interviewResult.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
@@ -79,6 +82,7 @@ router.get('/me/export', ah(async (req, res) => {
     prisma.resumeProfile.findUnique({ where: { userId: id } }),
     prisma.codingSubmission.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
     prisma.jobApplication.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
+    prisma.feedback.findMany({ where: { userId: id }, orderBy: { createdAt: 'asc' } }),
   ]);
   const strip = ({ userId, ...rest }) => rest;
   const file = {
@@ -93,6 +97,7 @@ router.get('/me/export', ah(async (req, res) => {
     resumeBuilder: resumeProfile?.data ?? null,
     codingSubmissions: coding.map(strip),
     jobApplications: applications.map(strip),
+    feedback: feedback.map(f => strip({ ...f, message: decryptText(f.message) })),
   };
   const day = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Disposition', `attachment; filename="skillnova-my-data-${day}.json"`);

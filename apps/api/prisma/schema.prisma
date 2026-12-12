@@ -56,10 +56,15 @@ model User {
   checkinReminders Boolean @default(false) // "you have not checked in for 3 days"
   consentUpdatedAt       DateTime?
 
+  // Pilot study (PILOT_MODE=on). null = not asked yet; can be withdrawn in Settings.
+  pilotConsent   Boolean?
+  pilotConsentAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   roadmaps   Roadmap[]
+  feedback   Feedback[]
   checkIns   CheckIn[]
   interviews InterviewResult[]
   resumes    ResumeAnalysis[]
@@ -393,4 +398,20 @@ model Notification {
 
   @@unique([userId, dedupeKey])
   @@index([userId, readAt, createdAt])
+}
+
+// In-app feedback about Skill Nova itself. Anonymous unless the person ticks "you may contact me"
+// (then linked, and deleted with the account).
+model Feedback {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  kind      String // bug | idea | praise | other
+  rating    Int? // 1-5
+  message   String // encrypted
+  page      String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

@@ -21,6 +21,7 @@ import resumeRoutes from './routes/resume.js';
 import applicationRoutes from './routes/applications.js';
 import supportRoutes from './routes/support.js';
 import notificationRoutes from './routes/notifications.js';
+import feedbackRoutes from './routes/feedback.js';
 
 /** Build the Express app (kept separate from listen() so tests can use it). */
 export function createApp() {
@@ -65,6 +66,7 @@ export function createApp() {
   app.use('/api/applications', applicationRoutes);
   app.use('/api/support', supportRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/feedback', feedbackRoutes);
   app.use('/api/planner', replanRouter);
   app.use('/api/counsellor', requireRole('COUNSELLOR'), counsellorRoutes);
   app.use('/api', wellbeingRoutes);

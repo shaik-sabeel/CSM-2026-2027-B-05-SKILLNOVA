@@ -1,7 +1,7 @@
 // Settings & Privacy: profile, email confirmation, consent (students),
 // password, log out everywhere, download my data, delete my account.
 import React, { useState } from 'react';
-import { Bell, Download, KeyRound, LogOut, MailWarning, ShieldCheck, Trash2, UserCog } from 'lucide-react';
+import { Bell, Download, FlaskConical, KeyRound, LogOut, MailWarning, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import api, { errorMessage } from '../../services/api';
 import { Field, Notice, SubmitButton } from './AccountPages';
 
@@ -90,6 +90,9 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
     onUserChange(res.data.user);
     return 'Your choice is saved.';
   });
+
+  // Pilot study choice
+  const [pilotState, runPilot, pilotMsg] = useAction();
 
   // Notification choices
   const [notifState, runNotif, notifMsg] = useAction();
@@ -253,6 +256,24 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
         </div>
         {notifMsg}
       </Section>
+
+      {user.pilot?.active && (
+        <Section icon={FlaskConical} title="Pilot study" description="Help us learn whether Skill Nova works. Only totals for the whole group are used, never your name or wellbeing answers.">
+          <Toggle
+            label="Take part in the pilot study"
+            description="You can change this any time. Saying no changes nothing in the app."
+            checked={user.pilot.consent === true}
+            disabled={pilotState.loading}
+            onChange={(v) => runPilot(async () => {
+              const res = await api.patch('/users/profile', { pilotConsent: v }, { silent: true });
+              onUserChange(res.data.user);
+              return 'Saved.';
+            })}
+          />
+          <a href="/privacy#pilot" className="text-xs text-sky-300 underline">What the pilot study means</a>
+          {pilotMsg}
+        </Section>
+      )}
 
       <Section icon={KeyRound} title="Password">
         <form onSubmit={changePassword} className="space-y-3">

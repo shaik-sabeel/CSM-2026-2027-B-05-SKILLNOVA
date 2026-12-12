@@ -19,6 +19,9 @@ import AuthGate from './components/AuthGate';
 import NotFound from './components/NotFound';
 import Settings from './components/account/Settings';
 import { ForgotPassword, ResetPassword, VerifyEmail } from './components/account/AccountPages';
+import PrivacyPage from './components/pilot/PrivacyPage';
+import PilotConsent from './components/pilot/PilotConsent';
+import FeedbackDialog from './components/pilot/FeedbackDialog';
 import { Spinner, Toaster, notify } from './components/ui/Status';
 import api from './services/api';
 import { PAGE_TITLES, PUBLIC_TABS, SHARED_TABS, TAB_PATHS, homeFor, tabForPath } from './lib/routes';
@@ -51,6 +54,8 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login');
   // Set right after a new check-in so the band updates before the check-ins reload.
   const [wbOverride, setWbOverride] = useState({});
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
   useEffect(() => {
     const on = () => setOffline(false);
@@ -205,6 +210,7 @@ export default function App() {
             <Route path={TAB_PATHS.forgotPassword} element={<ForgotPassword onLogin={() => { navigate('/'); handleOpenAuth('login'); }} />} />
             <Route path={TAB_PATHS.resetPassword} element={<ResetPassword onLogin={() => { clearSession(); navigate('/'); handleOpenAuth('login'); }} />} />
             <Route path={TAB_PATHS.verifyEmail} element={<VerifyEmail onDone={refreshUser} />} />
+            <Route path={TAB_PATHS.privacy} element={<PrivacyPage />} />
             <Route path="*" element={<NotFound onHome={() => navigate(user ? homeFor(user) : '/')} />} />
           </Routes>
         </main>
@@ -212,7 +218,11 @@ export default function App() {
         <footer className="bg-slate-950/90 border-t border-slate-800/80 py-5 text-center text-xs text-slate-400">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>Skill Nova Student Eco - Unified Career Readiness & Clinical Wellbeing</span>
-            <span className="text-slate-400 font-medium">Built with React, FastAPI, Machine Learning & Node.js</span>
+            <nav aria-label="Footer" className="flex items-center gap-4">
+              <button onClick={() => navigate(TAB_PATHS.privacy)} className="text-slate-300 hover:text-white underline-offset-2 hover:underline">Privacy</button>
+              {user && <button onClick={() => setFeedbackOpen(true)} className="text-sky-300 hover:text-sky-200 font-semibold">Send feedback</button>}
+              <span className="text-slate-400">Crisis? Tele-MANAS 14416</span>
+            </nav>
           </div>
         </footer>
       </div>
@@ -224,6 +234,8 @@ export default function App() {
         onForgotPassword={() => { setIsAuthOpen(false); navigate(TAB_PATHS.forgotPassword); }}
         initialMode={authMode}
       />
+      {user && <PilotConsent user={user} onUserChange={setUser} />}
+      <FeedbackDialog open={feedbackOpen} onClose={closeFeedback} page={location.pathname} />
       <Toaster />
     </div>
   );

@@ -19,10 +19,11 @@ export const TAB_PATHS = {
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
   verifyEmail: '/verify-email',
+  privacy: '/privacy',
 };
 
 /** Pages anyone can open without logging in. */
-export const PUBLIC_TABS = ['landing', 'forgotPassword', 'resetPassword', 'verifyEmail'];
+export const PUBLIC_TABS = ['landing', 'forgotPassword', 'resetPassword', 'verifyEmail', 'privacy'];
 /** Pages both roles may open. */
 export const SHARED_TABS = ['settings'];
 
@@ -50,6 +51,7 @@ export const PAGE_TITLES = {
   forgotPassword: 'Forgot password',
   resetPassword: 'Reset password',
   verifyEmail: 'Confirm email',
+  privacy: 'Privacy notice',
 };
 
 /** Where each role lands after logging in. */
