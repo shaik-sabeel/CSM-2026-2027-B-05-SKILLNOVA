@@ -1,7 +1,7 @@
 // Settings & Privacy: profile, email confirmation, consent (students),
 // password, log out everywhere, download my data, delete my account.
 import React, { useState } from 'react';
-import { Download, KeyRound, LogOut, MailWarning, ShieldCheck, Trash2, UserCog } from 'lucide-react';
+import { Bell, Download, KeyRound, LogOut, MailWarning, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import api, { errorMessage } from '../../services/api';
 import { Field, Notice, SubmitButton } from './AccountPages';
 
@@ -89,6 +89,14 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
     const res = await api.patch('/users/profile', { consent: { [key]: value } }, { silent: true });
     onUserChange(res.data.user);
     return 'Your choice is saved.';
+  });
+
+  // Notification choices
+  const [notifState, runNotif, notifMsg] = useAction();
+  const setNotif = (key, value) => runNotif(async () => {
+    const res = await api.patch('/users/profile', { notifications: { [key]: value } }, { silent: true });
+    onUserChange(res.data.user);
+    return 'Saved.';
   });
 
   // Password
@@ -223,6 +231,28 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
           </p>
         </Section>
       )}
+
+      <Section icon={Bell} title="Notifications" description="The bell in the menu always shows your notifications. Choose what we also send by email.">
+        <div>
+          <Toggle
+            label="Email me reminders"
+            description="Counselling sessions (a day and an hour before), application deadlines, and for counsellors new or overdue crisis alerts. Emails never contain private details."
+            checked={user.notifications?.emailReminders !== false}
+            disabled={notifState.loading}
+            onChange={(v) => setNotif('emailReminders', v)}
+          />
+          {isStudent && (
+            <Toggle
+              label="Remind me to check in"
+              description="A gentle note in the app if you have not done a wellbeing check-in for 3 days."
+              checked={!!user.notifications?.checkinReminders}
+              disabled={notifState.loading}
+              onChange={(v) => setNotif('checkinReminders', v)}
+            />
+          )}
+        </div>
+        {notifMsg}
+      </Section>
 
       <Section icon={KeyRound} title="Password">
         <form onSubmit={changePassword} className="space-y-3">

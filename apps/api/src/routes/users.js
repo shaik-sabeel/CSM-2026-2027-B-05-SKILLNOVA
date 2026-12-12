@@ -15,6 +15,7 @@ const profileSchema = z.object({
   targetRole: z.string().trim().min(1).max(80).optional(),
   level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
   weeklyHours: z.number().int().min(1).max(80).optional(),
+  notifications: z.object({ emailReminders: z.boolean().optional(), checkinReminders: z.boolean().optional() }).optional(),
   consent: z.object({
     wellbeing: z.boolean().optional(),
     behaviour: z.boolean().optional(),
@@ -36,12 +37,14 @@ async function checkPassword(user, password) {
 }
 
 router.patch('/profile', validate(profileSchema), ah(async (req, res) => {
-  const { name, targetRole, level, weeklyHours, consent } = req.body;
+  const { name, targetRole, level, weeklyHours, consent, notifications } = req.body;
   const data = {};
   if (name !== undefined) data.name = name;
   if (targetRole !== undefined) data.targetRole = targetRole;
   if (level !== undefined) data.level = level;
   if (weeklyHours !== undefined) data.weeklyHours = weeklyHours;
+  if (notifications?.emailReminders !== undefined) data.emailReminders = notifications.emailReminders;
+  if (notifications?.checkinReminders !== undefined) data.checkinReminders = notifications.checkinReminders;
   if (consent) {
     if (consent.wellbeing !== undefined) data.consentWellbeing = consent.wellbeing;
     if (consent.behaviour !== undefined) data.consentBehaviour = consent.behaviour;

@@ -16,6 +16,7 @@ export function publicUser(u) {
     freezeCredits: u.freezeCredits,
     restDayActive: u.restDayActive,
     emailVerified: !!u.emailVerifiedAt,
+    notifications: { emailReminders: u.emailReminders, checkinReminders: u.checkinReminders },
     createdAt: u.createdAt,
     consent: {
       wellbeing: u.consentWellbeing,

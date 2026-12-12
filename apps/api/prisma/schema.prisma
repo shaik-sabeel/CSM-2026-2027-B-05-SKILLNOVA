@@ -50,6 +50,10 @@ model User {
   consentCounsellorShare Boolean   @default(false)
   // Mental Guru AI replies (messages go to the AI provider). null = not asked yet.
   consentGuruAi          Boolean?
+
+  // Notification choices
+  emailReminders   Boolean @default(true) // session / deadline reminders by email
+  checkinReminders Boolean @default(false) // "you have not checked in for 3 days"
   consentUpdatedAt       DateTime?
 
   createdAt DateTime @default(now())
@@ -71,6 +75,7 @@ model User {
   appointments  Appointment[]    @relation("StudentAppointments")
   conversation  Conversation?    @relation("StudentConversation")
   messages      Message[]
+  notifications Notification[]
 }
 
 enum AuthTokenType {
@@ -371,4 +376,21 @@ model Message {
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+// In-app notifications (the bell). dedupeKey stops the same reminder twice.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // booking | chat | alert | reminder | deadline | revision | checkin
+  title     String
+  body      String?
+  link      String? // page in the app, e.g. /wellbeing
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
 }

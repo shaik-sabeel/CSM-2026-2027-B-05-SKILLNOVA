@@ -10,6 +10,7 @@ import { decryptText, encryptText } from '../lib/crypto.js';
 import { callAiOr } from '../services/ai.js';
 import { recordCrisis } from '../services/alerts.js';
 import { sendMail } from '../services/mail.js';
+import { counsellorIds, notify } from '../services/notify.js';
 import { config } from '../config.js';
 
 const router = Router();
@@ -95,6 +96,7 @@ router.post('/appointments', validate(bookSchema), ah(async (req, res) => {
       text: `${req.user.name} (${req.user.email}) booked your session on ${t}.\nSee it in Skill Nova: ${config.appUrl}/counsellor`,
     }),
   ]);
+  await notify([slot.counsellorId], { kind: 'booking', title: `New booking: ${req.user.name}, ${when(slot.startsAt)}`, link: '/counsellor' });
   res.status(201).json({ ...slotOut(slot), id: appt.id, slot_id: slot.id, location: slot.location, status: appt.status });
 }));
 
@@ -112,6 +114,7 @@ router.delete('/appointments/:id', ah(async (req, res) => {
     subject: `Booking cancelled: ${when(appt.slot.startsAt)}`,
     text: `${req.user.name} cancelled the session on ${when(appt.slot.startsAt)}. The time is free again.`,
   });
+  await notify([appt.slot.counsellorId], { kind: 'booking', title: `Booking cancelled: ${req.user.name}, ${when(appt.slot.startsAt)}`, link: '/counsellor' });
   res.json({ message: 'Your booking is cancelled.' });
 }));
 
@@ -148,6 +151,8 @@ router.post('/chat', chatLimiter, validate(messageSchema), ah(async (req, res) =
   // counsellors directly, so the alert carries their name.
   const safety = await callAiOr('/ai/safety/check', { text: req.body.body }, { is_crisis: false });
   if (safety.is_crisis) await recordCrisis({ ...req.user, consentCounsellorShare: true }, { source: 'chat', band: 'Red' });
+  // One unread note per conversation (not one per message).
+  await notify(await counsellorIds(), { kind: 'chat', title: `New message from ${req.user.name}`, link: '/counsellor', skipIfUnread: true });
   res.status(201).json({ message: messageOut(msg), safety: safety.is_crisis ? safety : null });
 }));
 
