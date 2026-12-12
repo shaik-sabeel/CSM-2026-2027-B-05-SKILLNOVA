@@ -51,6 +51,14 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login');
   // Set right after a new check-in so the band updates before the check-ins reload.
   const [wbOverride, setWbOverride] = useState({});
+  const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
 
   const isStudent = user?.role === 'student';
   const checkins = useCheckins(!!user && isStudent);
@@ -154,6 +162,11 @@ export default function App() {
       {/* Main content, offset by the left sidebar on md+ screens */}
       <div className="flex-1 flex flex-col min-w-0 md:pl-64 lg:pl-72 transition-all">
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {offline && (
+            <div role="alert" className="mb-4 bg-amber-500/10 border border-amber-500/40 rounded-xl px-4 py-2.5 text-xs text-amber-100">
+              You are offline: your data cannot load until the connection is back. If you need help right now, call <strong>Tele-MANAS 14416</strong> (24/7, free) or <strong>112</strong>.
+            </div>
+          )}
           {user && !user.emailVerified && activeTab !== 'settings' && activeTab !== 'verifyEmail' && (
             <div role="status" className="mb-4 bg-sky-500/10 border border-sky-500/30 rounded-xl px-4 py-2.5 text-xs text-sky-100 flex flex-wrap items-center justify-between gap-2">
               <span>Please confirm your email ({user.email}) using the link we sent you.</span>
