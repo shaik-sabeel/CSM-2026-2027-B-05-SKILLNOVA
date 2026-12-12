@@ -10,8 +10,8 @@ import api from '../services/api';
 const MD = {
   h1: (p) => <h3 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
   h2: (p) => <h3 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
-  h3: (p) => <h4 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
-  h4: (p) => <h5 className="text-xs font-bold text-indigo-300 mt-2 mb-1" {...p} />,
+  h3: (p) => <h3 className="text-sm font-bold text-sky-300 mt-2 mb-1 border-b border-slate-800 pb-1" {...p} />,
+  h4: (p) => <h3 className="text-xs font-bold text-indigo-300 mt-2 mb-1" {...p} />,
   p: (p) => <p className="text-slate-200 text-xs leading-relaxed my-1.5" {...p} />,
   strong: (p) => <strong className="text-white font-semibold" {...p} />,
   ul: (p) => <ul className="list-disc pl-5 space-y-1 text-xs text-slate-200 my-1.5" {...p} />,

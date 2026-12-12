@@ -107,7 +107,7 @@ function Chat({ onCrisis }) {
       <p className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 flex gap-2">
         <Phone className="h-3.5 w-3.5 shrink-0 mt-0.5" /> Counsellors usually reply within a working day. This chat is not for emergencies: if you are in danger, call Tele-MANAS <strong>14416</strong> (24/7, free) or 112.
       </p>
-      <div className="h-64 overflow-y-auto space-y-2 pr-1" aria-live="polite">
+      <div className="h-64 overflow-y-auto space-y-2 pr-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-lg" role="log" aria-label="Messages with counsellors" aria-live="polite" tabIndex={0}>
         {chat.isPending && <Spinner label="Loading messages…" />}
         {!chat.isPending && messages.length === 0 && <p className="text-xs text-slate-400 text-center pt-10">No messages yet. Say hello, and tell them what's on your mind.</p>}
         {messages.map(m => (
