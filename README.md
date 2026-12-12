@@ -1,7 +1,7 @@
 # Skill Nova Student Eco
 ### Unified EdTech + HealthTech AI Platform
 
-**Team:** CSM-2026-2027-B-05-SKILLNOVA | **Year:** 2026-2027 | **Status:** Production-Ready
+**Team:** CSM-2026-2027-B-05-SKILLNOVA | **Year:** 2026-2027 | **Status:** Pilot-ready (deploy kit, monitoring and pilot plan included)
 
 ---
 
@@ -46,14 +46,17 @@
 | Mental Guru | Crisis check first (fixed safety reply); otherwise AI replies (Groq, only if the student agreed) with strict rules, or offline replies |
 | Counsellor dashboard | Real counts, band breakdown only from 5+ students (k-anonymity), unnamed signals, sessions and messages |
 
----|---|
-| Stress Assessment | 6-question student stress check (0–24 points) |
-| Composite Wellbeing Index | 0–100 from the answers, mood and journal; only the signals the student gave are counted |
-| Daily Mood + Journal | Local **RoBERTa GoEmotions** model (ONNX, runs on our server; text is not sent out) |
-| EWMA Burnout Predictor | Exponentially weighted moving average of mood + sleep deficit |
-| Crisis Safety Check | Layer 1: phrases + pattern families with negation guards; layer 2: local emotion model; layer 3 (optional, off by default): Groq LLM judge. Any hit shows 24/7 helplines and, with consent, alerts the counsellor |
-| Mental Guru Chat | Rule-based supportive replies with the crisis check first (LLM version: Stage E) |
-| Counsellor Dashboard | Real counts, band breakdown only from 5+ students (k-anonymity), named alerts only with the student's consent |
+
+### Platform and launch
+| Feature | How it works today |
+|---|---|
+| Notifications | In-app bell (both roles) and optional emails: session reminders 24 h / 1 h before, deadlines, revision due, replies, new and overdue crisis alerts |
+| Installable app (PWA) | "Add to home screen" on phones; opens offline with a helpline banner; personal data is never cached on the device |
+| Accessibility | axe-core scan of 20 pages: 0 critical / serious issues (labels, contrast, headings, dialogs) |
+| Security | httpOnly cookie + CSRF header, helmet + strict CSP, rate limits incl. a per-student AI budget, AES-256-GCM for private text, CI dependency audits ([docs/SECURITY.md](docs/SECURITY.md)) |
+| Deploy and backups | Docker Compose + Caddy (automatic HTTPS), nightly checked backups, tested restore ([docs/DEPLOY.md](docs/DEPLOY.md)) |
+| Monitoring | `/api/health/ready`, privacy-safe JSON logs, optional Sentry, Uptime Kuma ([docs/MONITORING.md](docs/MONITORING.md)) |
+| Pilot kit | Consent screen, "Send feedback", privacy notice, group-only pilot report, plan with SUS survey ([docs/pilot](docs/pilot)) |
 
 ---
 
@@ -78,12 +81,12 @@ Python FastAPI AI service (port 8000)
 ### Option A: Docker (easiest)
 
 ```bash
-cp .env.example .env        # then put a random JWT_SECRET in .env
+cp .env.example .env        # then set JWT_SECRET and DATA_ENCRYPTION_KEY (commands are in the file)
 docker compose up --build
-docker compose exec api npm run seed -- --force   # demo accounts
+docker compose exec api npm run seed -- --force   # demo accounts (never on a real server)
 ```
 
-Open http://localhost:8080
+Open http://localhost:8080. For a real server with HTTPS, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Option B: Run each part yourself
 
@@ -145,6 +148,13 @@ Each feature has dedicated documentation in `/docs/`:
 | 08_RESUME_ANALYZER.md | ATS resume analyzer |
 | 09_ADAPTIVE_QUIZZES.md | Quiz system |
 | 10_COUNSELLOR_DASHBOARD.md | Cohort analytics |
+| guides/STUDENT_GUIDE.md, guides/COUNSELLOR_GUIDE.md | How to use Skill Nova, per role |
+| API.md | Every API endpoint, who may call it |
+| SECURITY.md | Protections, limits, audit results, accepted risks |
+| DEPLOY.md | Server, HTTPS, backups, go-live checklist |
+| MONITORING.md | Health checks, logs, alerts, weekly checks |
+| pilot/PILOT_PLAN.md, pilot/CONSENT_FORM.md | Running the pilot study |
+| VIVA_SCRIPT.md | 12-minute demo script and likely questions |
 
 ---
 
@@ -169,7 +179,7 @@ Earlier versions of this README claimed "100%" accuracy and recall. Those number
 ## Viva Quick Reference
 
 **Q: What is the novelty?**
-First platform to create a bidirectional closed loop: mental health telemetry adapts academic study loads while career scoring remains ethically independent.
+Most tools we found handle careers *or* wellbeing. Skill Nova links them in a closed loop: stress adapts the study load, while the career score deliberately leaves wellbeing out. Full demo script: [docs/VIVA_SCRIPT.md](docs/VIVA_SCRIPT.md).
 
 **Q: How does RAG work?**
 The tutor's notes are Markdown files split into sections. A question is matched two ways, by meaning (BGE-small embeddings) and by words (TF-IDF), and the rankings are merged (Reciprocal Rank Fusion). The top sections go to the LLM with the rule "answer only from these notes and cite them as [n]". If no section is relevant, the tutor says the topic is not in the notes.

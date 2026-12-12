@@ -1,0 +1,52 @@
+# Production add-on: HTTPS with Caddy, nothing else open to the internet.
+#
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+#
+# Needs in .env: DOMAIN, ACME_EMAIL (plus everything in .env.example).
+# Full guide: docs/DEPLOY.md
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, e.g. skillnova.example.edu}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env (for certificate notices)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  web:
+    # Only Caddy talks to nginx now; no port on the host.
+    ports: !reset []
+
+  api:
+    environment:
+      # Caddy -> nginx -> API: two proxy hops, so the real student IP is used for rate limits.
+      TRUST_PROXY: 2
+      COOKIE_SECURE: "true"
+      APP_URL: https://${DOMAIN}
+      CORS_ORIGINS: https://${DOMAIN}
+
+  # Optional uptime monitor (step 40):  add  --profile monitoring  to the command above.
+  # Open it through an SSH tunnel:  ssh -L 3001:127.0.0.1:3001 you@server  then http://localhost:3001
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime-kuma:/app/data
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
+  uptime-kuma:

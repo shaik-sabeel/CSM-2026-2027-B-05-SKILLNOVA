@@ -687,7 +687,7 @@ export default function FocusModeDojo({ user }) {
             className={`p-2.5 rounded-xl border text-xs font-bold flex items-center space-x-1.5 transition ${
               buzzerEnabled 
                 ? 'bg-rose-500/10 text-rose-400 border-rose-500/30' 
-                : 'bg-slate-900 text-slate-500 border-slate-800'
+                : 'bg-slate-900 text-slate-400 border-slate-800'
             }`}
             title={buzzerEnabled ? "Buzzer Alarm Enabled" : "Buzzer Muted"}
           >
@@ -870,10 +870,10 @@ export default function FocusModeDojo({ user }) {
 
               {/* Offline State */}
               {!cameraActive && (
-                <div className="flex flex-col items-center space-y-2 text-slate-500 px-4 text-center">
+                <div className="flex flex-col items-center space-y-2 text-slate-400 px-4 text-center">
                   <VideoOff className="h-8 w-8 text-slate-600" />
                   <span className="text-xs font-semibold text-slate-400">Webcam tracking not active</span>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-slate-400">
                     Connect your webcam or run simulated demo feed to activate real-time distraction alerts.
                   </p>
                 </div>
@@ -888,7 +888,7 @@ export default function FocusModeDojo({ user }) {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={startMonitoring}
-                  className="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs transition shadow-md flex items-center justify-center space-x-1.5"
+                  className="py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs transition shadow-md flex items-center justify-center space-x-1.5"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   <span>Connect Webcam</span>
@@ -1003,7 +1003,7 @@ export default function FocusModeDojo({ user }) {
                   {distractionHistory.map((d, i) => (
                     <div key={i} className="bg-slate-950 p-1.5 rounded-lg border border-slate-800 text-rose-300 flex items-center justify-between">
                       <span className="truncate">{d.reason}</span>
-                      <span className="text-slate-500 font-mono text-[9px] shrink-0 ml-1">{d.time}</span>
+                      <span className="text-slate-400 font-mono text-[9px] shrink-0 ml-1">{d.time}</span>
                     </div>
                   ))}
                 </div>

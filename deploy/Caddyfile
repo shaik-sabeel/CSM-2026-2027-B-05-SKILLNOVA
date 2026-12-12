@@ -1,0 +1,15 @@
+# HTTPS in front of Skill Nova. Caddy gets and renews the certificate (Let's Encrypt) by itself.
+# Needs: a DNS A record for DOMAIN pointing at this server, ports 80 and 443 open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy web:80
+	log {
+		output stdout
+		format json
+	}
+}

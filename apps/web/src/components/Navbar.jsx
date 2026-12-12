@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import NotificationBell from './ui/NotificationBell';
 import { 
   BookOpen, Brain, FileText, Video, Award, HeartPulse, 
   Users, Sparkles, LogIn, LogOut, Home, Flame, Lock, UserPlus,
@@ -136,7 +137,7 @@ export default function Navbar({
               <span className={`text-xs font-bold ${bandStyle.text} truncate`}>
                 {bandStyle.label}
               </span>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </div>
           </div>
         ) : (
@@ -238,7 +239,7 @@ export default function Navbar({
                   <div
                     key={item.id}
                     onClick={() => onOpenAuth('register')}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-500 cursor-pointer hover:bg-slate-800/40 transition"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-400 cursor-pointer hover:bg-slate-800/40 transition"
                   >
                     <div className="flex items-center space-x-3">
                       <Icon className="h-4 w-4" />
@@ -270,6 +271,7 @@ export default function Navbar({
                 </span>
               </div>
             </div>
+            <div className="hidden md:block"><NotificationBell align="up" /></div>
             <button 
               onClick={onLogout}
               title="Log Out"
@@ -326,6 +328,7 @@ export default function Navbar({
         </div>
 
         <div className="flex items-center space-x-2">
+          {user && <NotificationBell align="right" />}
           {user && !isCounsellor && (
             <div className={`px-2.5 py-1 rounded-full border text-[10px] font-bold flex items-center space-x-1 ${bandStyle.bg} ${bandStyle.text} ${bandStyle.border}`}>
               <HeartPulse className="h-3 w-3 animate-pulse" />

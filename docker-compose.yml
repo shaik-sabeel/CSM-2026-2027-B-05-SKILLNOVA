@@ -34,6 +34,13 @@ services:
     volumes:
       # Downloaded models (~200 MB) and the tutor's embeddings survive restarts
       - ai-cache:/app/apps/ai/.cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # First start downloads the AI models
+      start_period: 300s
     restart: unless-stopped
 
   api:
@@ -56,6 +63,16 @@ services:
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY in .env (see .env.example)}
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
       APP_TZ_OFFSET: ${APP_TZ_OFFSET:-+05:30}
+      # Optional: error reports to Sentry (nothing personal is sent; see docs/MONITORING.md)
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      # on = ask every user once to take part in the pilot study (docs/pilot/PILOT_PLAN.md)
+      PILOT_MODE: ${PILOT_MODE:-off}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     depends_on:
       db:
         condition: service_healthy
@@ -68,7 +85,8 @@ services:
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

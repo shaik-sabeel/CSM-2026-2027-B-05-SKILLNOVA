@@ -26,6 +26,8 @@ jobs:
           cache-dependency-path: apps/ai/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: Dependency audit
+        run: pip install -q pip-audit && pip-audit -r requirements.txt
 
   api:
     name: API (vitest + PostgreSQL)
@@ -53,6 +55,8 @@ jobs:
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
+      - name: Dependency audit (fails only on critical issues in runtime packages)
+        run: npm audit --omit=dev --audit-level=critical
       - run: npm test
 
   web:
@@ -69,6 +73,8 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
+      - name: Dependency audit (fails only on critical issues in runtime packages)
+        run: npm audit --omit=dev --audit-level=critical
       - run: npm test
       - run: npm run build
 

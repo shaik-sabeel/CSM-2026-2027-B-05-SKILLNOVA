@@ -84,7 +84,7 @@ export default function CodingPractice() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2"><Code2 className="h-6 w-6 text-sky-400" /> Coding Practice</h1>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2"><Code2 className="h-6 w-6 text-sky-400" /> Coding Practice</h2>
           <p className="text-xs text-slate-400">
             Python or JavaScript. Your code runs safely inside your own browser. <strong>Run</strong> checks the examples; <strong>Submit</strong> checks all tests and saves your progress.
           </p>
@@ -96,11 +96,11 @@ export default function CodingPractice() {
 
       <div className="grid lg:grid-cols-[260px_1fr] gap-4">
         {/* Problem list */}
-        <aside className="bg-slate-800 border border-slate-700 rounded-2xl p-3 space-y-2 lg:max-h-[78vh] lg:overflow-y-auto">
+        <nav aria-label="Problem list" className="bg-slate-800 border border-slate-700 rounded-2xl p-3 space-y-2 lg:max-h-[78vh] lg:overflow-y-auto">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filter problems">
             {['All', 'Easy', 'Medium', 'Unsolved'].map(f => (
               <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
-                className={`text-[11px] px-2.5 py-1 rounded-full border ${filter === f ? 'bg-sky-500/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{f}</button>
+                className={`text-[11px] px-2.5 py-1 rounded-full border ${filter === f ? 'bg-sky-700/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{f}</button>
             ))}
           </div>
           {list.isPending ? <Spinner label="Loading problems…" /> : (
@@ -117,7 +117,7 @@ export default function CodingPractice() {
               ))}
             </ul>
           )}
-        </aside>
+        </nav>
 
         {/* Problem + editor */}
         <section className="space-y-3 min-w-0">
@@ -204,7 +204,7 @@ export default function CodingPractice() {
                                 {hidden ? `Hidden test ${i - p.tests.length + 1}` : `Example ${i + 1}`}
                                 {!r.passed && !hidden && <> · expected {show(outcome.tests[i].expected)}, got {r.error ? r.error : show(r.got)}</>}
                                 {!r.passed && hidden && r.error && <> · {r.error}</>}
-                                {r.passed && r.ms !== undefined && <span className="text-slate-500"> · {r.ms} ms</span>}
+                                {r.passed && r.ms !== undefined && <span className="text-slate-400"> · {r.ms} ms</span>}
                               </span>
                             </li>
                           );

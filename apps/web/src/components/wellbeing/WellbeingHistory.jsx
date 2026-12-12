@@ -50,7 +50,7 @@ export default function WellbeingHistory({ saving = true }) {
         <div role="group" aria-label="Time range" className="flex gap-1">
           {RANGES.map(([d, l]) => (
             <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
-              className={`text-[11px] px-3 py-1 rounded-full border ${days === d ? 'bg-teal-500/20 border-teal-400 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
+              className={`text-[11px] px-3 py-1 rounded-full border ${days === d ? 'bg-teal-700/20 border-teal-400 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
           ))}
         </div>
       </div>

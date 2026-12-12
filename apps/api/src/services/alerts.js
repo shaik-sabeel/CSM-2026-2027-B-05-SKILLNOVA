@@ -47,7 +47,11 @@ export async function recordCrisis(student, { source, band }) {
     ]);
     return alert;
   }
-  return prisma.alert.create({
+  const alert = await prisma.alert.create({
     data: { studentId: student.id, source, band, notes: { create: { kind: 'signal', text: `Crisis signal: ${sourceLabel(source)}.` } } },
   });
+  // Tell every counsellor now (title only: no student details in the email).
+  const { counsellorIds, notify } = await import('./notify.js');
+  await notify(await counsellorIds(), { kind: 'alert', title: 'New crisis alert: please check Skill Nova', link: '/counsellor', dedupeKey: `alert:${alert.id}`, email: true });
+  return alert;
 }

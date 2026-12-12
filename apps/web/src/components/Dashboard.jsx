@@ -118,9 +118,9 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
           </div>
 
           <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-extrabold text-white tracking-tight">
+            <h2 className="text-3xl font-extrabold text-white tracking-tight">
               Welcome back, {user ? user.name : 'Student'}!
-            </h1>
+            </h2>
             <button 
               onClick={fetchDashboardSummary} 
               className="text-slate-400 hover:text-white text-xs font-medium flex items-center space-x-1 bg-slate-800/80 hover:bg-slate-750 px-3 py-1.5 rounded-lg border border-slate-700"
@@ -138,7 +138,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
             <div className="pt-2">
               <button 
                 onClick={onOpenAuth}
-                className="bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center space-x-2 shadow-lg"
+                className="bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs px-4 py-2 rounded-xl transition flex items-center space-x-2 shadow-lg"
               >
                 <LogIn className="h-4 w-4" />
                 <span>Log In or Create Account for One-Click Demo</span>
@@ -161,7 +161,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
                       className="w-full text-left text-xs bg-slate-900 hover:bg-slate-700 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2">
                       <span className={`h-5 w-5 shrink-0 rounded-full flex items-center justify-center text-[10px] font-bold ${n.kind === 'deadline' ? 'bg-red-500/20 text-red-200' : n.kind === 'revision' ? 'bg-amber-500/20 text-amber-200' : 'bg-sky-500/20 text-sky-200'}`}>{i + 1}</span>
                       <span className="text-slate-200 flex-1">{n.text}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -185,7 +185,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
                     className={`text-left bg-slate-900 border border-slate-700 rounded-xl p-3 ${tab ? 'hover:border-sky-500/60' : ''}`}>
                     <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">{label}</span>
                     <span className="block text-lg font-extrabold text-white">{value}</span>
-                    <span className="block text-[10px] text-slate-500">{hint}</span>
+                    <span className="block text-[10px] text-slate-400">{hint}</span>
                   </Tag>
                 );
               })}
@@ -218,7 +218,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
             <span className="text-xs font-mono font-bold text-white w-10">{progress.progressPct}%</span>
             <button 
               onClick={() => setActiveTab('roadmap')}
-              className="bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center space-x-1"
+              className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center space-x-1"
             >
               <span>Continue</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -239,7 +239,7 @@ export default function Dashboard({ setActiveTab, wbiBand, wbiScore, user, onOpe
           </div>
           <button 
             onClick={() => setActiveTab('roadmap')}
-            className="bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center space-x-1.5 shadow-lg whitespace-nowrap"
+            className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center space-x-1.5 shadow-lg whitespace-nowrap"
           >
             <Zap className="h-4 w-4" />
             <span>Generate AI Roadmap</span>

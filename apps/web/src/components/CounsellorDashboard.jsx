@@ -82,7 +82,7 @@ function AlertDetail({ id, onChanged }) {
               </span>
             ))}
           </div>
-          <p className="text-[10px] text-slate-500">Journal text is private and is never shown here.</p>
+          <p className="text-[10px] text-slate-400">Journal text is private and is never shown here.</p>
         </div>
       )}
 
@@ -91,7 +91,7 @@ function AlertDetail({ id, onChanged }) {
         <ol className="space-y-1.5 max-h-60 overflow-y-auto">
           {a.notes.map(n => (
             <li key={n.id} className={`text-xs rounded-lg px-3 py-2 ${n.kind === 'note' ? 'bg-slate-900 border border-slate-700 text-slate-100' : 'text-slate-400'}`}>
-              <span className="text-[10px] text-slate-500 block">{when(n.created_at)} · {n.author}</span>{n.text}
+              <span className="text-[10px] text-slate-400 block">{when(n.created_at)} · {n.author}</span>{n.text}
             </li>
           ))}
         </ol>
@@ -99,7 +99,7 @@ function AlertDetail({ id, onChanged }) {
           <label htmlFor="alert-note" className="sr-only">Add a note</label>
           <input id="alert-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="e.g. Called the student, safe, meeting tomorrow"
             className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-          <button type="submit" disabled={!note.trim() || addNote.isPending} className="bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 rounded-lg disabled:opacity-50">Add</button>
+          <button type="submit" disabled={!note.trim() || addNote.isPending} className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold px-3 rounded-lg disabled:opacity-50">Add</button>
         </form>
       </div>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
@@ -116,7 +116,7 @@ export default function CounsellorDashboard() {
       <div role="tablist" aria-label="Counsellor sections" className="flex flex-wrap gap-2">
         {[['alerts', 'Alerts & overview'], ['sessions', 'Sessions'], ['messages', `Messages${unread ? ` (${unread})` : ''}`]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
-            className={`text-xs font-semibold px-4 py-2 rounded-xl border ${view === k ? 'bg-sky-500/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
+            className={`text-xs font-semibold px-4 py-2 rounded-xl border ${view === k ? 'bg-sky-700/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
         ))}
       </div>
       {view === 'alerts' && <AlertsView />}
@@ -168,7 +168,7 @@ function AlertsView() {
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filter alerts">
             {FILTERS.map(([v, l]) => (
               <button key={v} onClick={() => setFilter(v)} aria-pressed={filter === v}
-                className={`text-[11px] px-2.5 py-1 rounded-full border ${filter === v ? 'bg-sky-500/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
+                className={`text-[11px] px-2.5 py-1 rounded-full border ${filter === v ? 'bg-sky-700/20 border-sky-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
             ))}
           </div>
           {alerts.isPending && <Spinner label="Loading alerts…" />}

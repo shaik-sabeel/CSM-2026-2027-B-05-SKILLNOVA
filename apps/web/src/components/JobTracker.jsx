@@ -62,7 +62,7 @@ function Editor({ initial, onClose, onSaved }) {
         {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="text-xs text-slate-300 px-3 py-2">Cancel</button>
-          <button type="submit" disabled={save.isPending} className="bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-4 py-2 rounded-xl disabled:opacity-50">Save</button>
+          <button type="submit" disabled={save.isPending} className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold px-4 py-2 rounded-xl disabled:opacity-50">Save</button>
         </div>
       </form>
     </div>
@@ -84,10 +84,10 @@ export default function JobTracker() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2"><Briefcase className="h-6 w-6 text-sky-400" /> Job & Internship Tracker</h1>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2"><Briefcase className="h-6 w-6 text-sky-400" /> Job & Internship Tracker</h2>
           <p className="text-xs text-slate-400">Keep every application in one place. {rows.length > 0 && `${active} in progress, ${rows.filter(r => r.status === 'OFFER').length} offer(s).`}</p>
         </div>
-        <button onClick={() => setEditing({})} className="bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1"><Plus className="h-4 w-4" /> Add application</button>
+        <button onClick={() => setEditing({})} className="bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1"><Plus className="h-4 w-4" /> Add application</button>
       </header>
 
       {apps.isPending && <Spinner label="Loading your applications…" />}
@@ -108,12 +108,12 @@ export default function JobTracker() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-semibold text-white truncate">{r.company}</p>
-                        <p className="text-slate-300 truncate">{r.role} <span className="text-slate-500">· {r.kind}</span></p>
+                        <p className="text-slate-300 truncate">{r.role} <span className="text-slate-400">· {r.kind}</span></p>
                       </div>
                       <div className="flex gap-1 shrink-0">
                         {r.link && <a href={r.link} target="_blank" rel="noopener noreferrer" aria-label={`Open ${r.company} link`} className="text-slate-400 hover:text-white"><ExternalLink className="h-3.5 w-3.5" /></a>}
                         <button onClick={() => setEditing(r)} aria-label={`Edit ${r.company}`} className="text-slate-400 hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => { if (window.confirm(`Delete ${r.company} – ${r.role}?`)) remove.mutate(r.id); }} aria-label={`Delete ${r.company}`} className="text-slate-500 hover:text-red-300"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => { if (window.confirm(`Delete ${r.company} – ${r.role}?`)) remove.mutate(r.id); }} aria-label={`Delete ${r.company}`} className="text-slate-400 hover:text-red-300"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1 items-center">
@@ -135,7 +135,7 @@ export default function JobTracker() {
         </div>
       )}
       {rows.some(r => r.deadline && ['WISHLIST', 'APPLIED'].includes(r.status)) && (
-        <p className="text-[11px] text-slate-500 flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> Deadline badges turn red 3 days before the last date.</p>
+        <p className="text-[11px] text-slate-400 flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> Deadline badges turn red 3 days before the last date.</p>
       )}
       {editing && <Editor initial={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
     </div>

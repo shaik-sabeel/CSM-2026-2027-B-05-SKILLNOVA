@@ -1,7 +1,7 @@
 // Settings & Privacy: profile, email confirmation, consent (students),
 // password, log out everywhere, download my data, delete my account.
 import React, { useState } from 'react';
-import { Download, KeyRound, LogOut, MailWarning, ShieldCheck, Trash2, UserCog } from 'lucide-react';
+import { Bell, Download, FlaskConical, KeyRound, LogOut, MailWarning, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import api, { errorMessage } from '../../services/api';
 import { Field, Notice, SubmitButton } from './AccountPages';
 
@@ -91,6 +91,17 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
     return 'Your choice is saved.';
   });
 
+  // Pilot study choice
+  const [pilotState, runPilot, pilotMsg] = useAction();
+
+  // Notification choices
+  const [notifState, runNotif, notifMsg] = useAction();
+  const setNotif = (key, value) => runNotif(async () => {
+    const res = await api.patch('/users/profile', { notifications: { [key]: value } }, { silent: true });
+    onUserChange(res.data.user);
+    return 'Saved.';
+  });
+
   // Password
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', again: '' });
   const [pwState, runPw, pwMsg] = useAction();
@@ -143,7 +154,7 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-white">Settings & Privacy</h1>
+        <h2 className="text-2xl font-bold text-white">Settings & Privacy</h2>
         <p className="text-sm text-slate-400">{user.email} · {isStudent ? 'Student' : 'Counsellor'} account</p>
       </header>
 
@@ -217,10 +228,50 @@ export default function Settings({ user, onUserChange, onLoggedOut }) {
             />
           </div>
           {consentMsg}
-          {consentDate && <p className="text-[11px] text-slate-500">Last changed: {consentDate}</p>}
-          <p className="text-[11px] text-slate-500">
+          {consentDate && <p className="text-[11px] text-slate-400">Last changed: {consentDate}</p>}
+          <p className="text-[11px] text-slate-400">
             If you are in crisis, helpline numbers are always shown to you, whatever you choose here. Tele-MANAS: 14416 (24/7, free).
           </p>
+        </Section>
+      )}
+
+      <Section icon={Bell} title="Notifications" description="The bell in the menu always shows your notifications. Choose what we also send by email.">
+        <div>
+          <Toggle
+            label="Email me reminders"
+            description="Counselling sessions (a day and an hour before), application deadlines, and for counsellors new or overdue crisis alerts. Emails never contain private details."
+            checked={user.notifications?.emailReminders !== false}
+            disabled={notifState.loading}
+            onChange={(v) => setNotif('emailReminders', v)}
+          />
+          {isStudent && (
+            <Toggle
+              label="Remind me to check in"
+              description="A gentle note in the app if you have not done a wellbeing check-in for 3 days."
+              checked={!!user.notifications?.checkinReminders}
+              disabled={notifState.loading}
+              onChange={(v) => setNotif('checkinReminders', v)}
+            />
+          )}
+        </div>
+        {notifMsg}
+      </Section>
+
+      {user.pilot?.active && (
+        <Section icon={FlaskConical} title="Pilot study" description="Help us learn whether Skill Nova works. Only totals for the whole group are used, never your name or wellbeing answers.">
+          <Toggle
+            label="Take part in the pilot study"
+            description="You can change this any time. Saying no changes nothing in the app."
+            checked={user.pilot.consent === true}
+            disabled={pilotState.loading}
+            onChange={(v) => runPilot(async () => {
+              const res = await api.patch('/users/profile', { pilotConsent: v }, { silent: true });
+              onUserChange(res.data.user);
+              return 'Saved.';
+            })}
+          />
+          <a href="/privacy#pilot" className="text-xs text-sky-300 underline">What the pilot study means</a>
+          {pilotMsg}
         </Section>
       )}
 

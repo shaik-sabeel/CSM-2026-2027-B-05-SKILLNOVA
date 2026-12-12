@@ -34,10 +34,10 @@ function Thread({ id }) {
       </div>
       <div className="flex-1 overflow-y-auto space-y-2 py-3 pr-1" aria-live="polite">
         {thread.data.messages.map(m => (
-          <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${m.from_student ? 'bg-slate-900 border border-slate-700 text-slate-100' : 'ml-auto bg-sky-500/20 border border-sky-500/30 text-white'}`}>
+          <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${m.from_student ? 'bg-slate-900 border border-slate-700 text-slate-100' : 'ml-auto bg-sky-700/20 border border-sky-500/30 text-white'}`}>
             {!m.from_student && <span className="block text-[10px] text-sky-300 font-semibold">{m.sender || 'Counsellor'}</span>}
             <p className="whitespace-pre-wrap break-words">{m.body}</p>
-            <span className="block text-[10px] text-slate-500 text-right">{when(m.created_at)}</span>
+            <span className="block text-[10px] text-slate-400 text-right">{when(m.created_at)}</span>
           </div>
         ))}
         <div ref={endRef} />
@@ -46,7 +46,7 @@ function Thread({ id }) {
         <label htmlFor="reply-input" className="sr-only">Reply</label>
         <input id="reply-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Write a reply…"
           className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-        <button type="submit" aria-label="Send reply" disabled={!text.trim() || reply.isPending} className="bg-sky-500 hover:bg-sky-400 text-white rounded-xl px-3 disabled:opacity-50"><Send className="h-4 w-4" /></button>
+        <button type="submit" aria-label="Send reply" disabled={!text.trim() || reply.isPending} className="bg-sky-700 hover:bg-sky-600 text-white rounded-xl px-3 disabled:opacity-50"><Send className="h-4 w-4" /></button>
       </form>
       {error && <p role="alert" className="text-xs text-red-300 mt-1">{error}</p>}
     </div>
@@ -67,10 +67,10 @@ export default function CounsellorMessages() {
             className={`w-full text-left rounded-xl px-3 py-2 text-xs border ${selected === c.id ? 'border-sky-500 bg-slate-700/60' : 'border-transparent hover:bg-slate-700/40'}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-white truncate">{c.student.name}</span>
-              {c.unread > 0 && <span className="text-[10px] bg-sky-500 text-white rounded-full px-2" aria-label={`${c.unread} unread`}>{c.unread}</span>}
+              {c.unread > 0 && <span className="text-[10px] bg-sky-700 text-white rounded-full px-2" aria-label={`${c.unread} unread`}>{c.unread}</span>}
             </div>
             <p className="text-slate-400 truncate">{c.preview}</p>
-            <p className="text-[10px] text-slate-500">{when(c.last_message_at)}</p>
+            <p className="text-[10px] text-slate-400">{when(c.last_message_at)}</p>
           </button>
         ))}
       </section>

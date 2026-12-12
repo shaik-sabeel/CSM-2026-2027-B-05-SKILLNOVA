@@ -63,7 +63,7 @@ export function Toaster() {
             ? <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
             : <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />}
           <p className="text-xs text-slate-200 flex-1 break-words">{t.text}</p>
-          <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss" className="text-slate-500 hover:text-white">
+          <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss" className="text-slate-400 hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>

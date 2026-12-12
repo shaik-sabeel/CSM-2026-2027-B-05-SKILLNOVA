@@ -9,6 +9,7 @@ import { OVERDUE_MS, sourceLabel } from '../services/alerts.js';
 import { decryptText, encryptText } from '../lib/crypto.js';
 import { sendMail } from '../services/mail.js';
 import { messageOut, when } from './support.js';
+import { notify } from '../services/notify.js';
 
 const router = Router();
 const STATUS_LABEL = { NEW: 'New', CONTACTED: 'Contacted', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved' };
@@ -213,6 +214,7 @@ router.delete('/appointments/:id', ah(async (req, res) => {
     subject: `Your counselling session on ${when(a.slot.startsAt)} was cancelled`,
     text: `Hi ${a.student.name},\n\nSorry, the counsellor had to cancel your session on ${when(a.slot.startsAt)}. Please book another time in Skill Nova, or send a message in the counsellor chat.\n\nIf you need help right now, call Tele-MANAS 14416 (24/7, free).`,
   });
+  await notify([a.studentId], { kind: 'booking', title: `Your session on ${when(a.slot.startsAt)} was cancelled`, body: 'Please book another time or send a message.', link: '/wellbeing' });
   res.json({ message: 'Booking cancelled; the student was told by email.' });
 }));
 
@@ -253,6 +255,7 @@ router.post('/conversations/:id/messages', validate(replySchema), ah(async (req,
     }),
     prisma.conversation.update({ where: { id: conv.id }, data: { lastMessageAt: new Date() } }),
   ]);
+  await notify([conv.studentId], { kind: 'chat', title: `${req.user.name} replied to your message`, link: '/wellbeing', skipIfUnread: true });
   res.status(201).json(messageOut(msg));
 }));
 

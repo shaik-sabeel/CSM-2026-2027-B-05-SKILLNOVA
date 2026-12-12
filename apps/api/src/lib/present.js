@@ -1,4 +1,5 @@
 import { decryptText } from './crypto.js';
+import { config } from '../config.js';
 
 // Turn database rows into the JSON shapes the web app already uses,
 // so the screens did not need to change when storage moved to PostgreSQL.
@@ -16,6 +17,7 @@ export function publicUser(u) {
     freezeCredits: u.freezeCredits,
     restDayActive: u.restDayActive,
     emailVerified: !!u.emailVerifiedAt,
+    notifications: { emailReminders: u.emailReminders, checkinReminders: u.checkinReminders },
     createdAt: u.createdAt,
     consent: {
       wellbeing: u.consentWellbeing,
@@ -24,6 +26,7 @@ export function publicUser(u) {
       guruAi: u.consentGuruAi,
       updatedAt: u.consentUpdatedAt,
     },
+    pilot: { active: config.pilot.active, consent: u.pilotConsent ?? null, consentAt: u.pilotConsentAt ?? null },
   };
 }
 

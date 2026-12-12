@@ -14,6 +14,8 @@ export const config = {
   // Fewer than this many students in a group and the counsellor sees no breakdown.
   kAnonymity: 5,
   isTest,
+  // Pilot study: PILOT_MODE=on asks every user once for consent to take part.
+  pilot: { active: process.env.PILOT_MODE === 'on' },
   isProduction: process.env.NODE_ENV === 'production',
 
   // Session cookie (httpOnly, so page JavaScript can never read the token)
